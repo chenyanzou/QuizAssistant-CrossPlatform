@@ -1,0 +1,3652 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>题库刷题系统</title>
+<link href="packaging/web/vendor/bootstrap.min.css" rel="stylesheet">
+<script src="packaging/web/vendor/chart.umd.min.js"></script>
+<link href="web/interface.css" rel="stylesheet">
+</head>
+<body>
+
+<!-- ═══ Main Content ═══ -->
+<div style="position:relative;z-index:1">
+
+<!-- ===== Toast Container ===== -->
+<div class="toast-container position-fixed top-0 end-0 p-3" id="toastContainer"></div>
+
+<!-- ===== Navbar ===== -->
+<nav class="main-nav navbar navbar-expand-lg py-2">
+    <div class="container">
+        <span class="navbar-brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-3H4z"/><path d="M13 7a3 3 0 0 1 3-3h4v14h-3a4 4 0 0 0-4 3"/></svg></span>题库刷题助手</span>
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav nav nav-pills ms-auto" id="mainTabs" role="tablist">
+                <li class="nav-item"><button class="nav-link active" data-tab="dashboard">首页</button></li>
+                <li class="nav-item"><button class="nav-link" data-tab="bank">题库管理</button></li>
+                <li class="nav-item"><button class="nav-link" data-tab="import">题库导入</button></li>
+                <li class="nav-item"><button class="nav-link" data-tab="quiz">刷题</button></li>
+                <li class="nav-item"><button class="nav-link" data-tab="favorites">我的收藏</button></li>
+                <li class="nav-item"><button class="nav-link" data-tab="wrong">错题本</button></li>
+                <li class="nav-item"><button class="nav-link" data-tab="ai">AI助手</button></li>
+                <li class="nav-item"><button class="nav-link" data-tab="stats">学习统计</button></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- ===== Main Content ===== -->
+<div class="container py-4 workspace">
+<div class="tab-content">
+
+<!-- ================================ -->
+<!-- TAB 1: Dashboard                 -->
+<!-- ================================ -->
+<div class="tab-pane fade show active" id="tab-dashboard">
+    <div class="overview">
+    <header class="workspace-intro">
+        <h1>学习概览</h1>
+        <div class="intro-actions"><button class="btn btn-outline-secondary" onclick="switchTab('import')">导入题库</button><button class="btn btn-primary" onclick="switchTab('quiz')">开始练习</button></div>
+    </header>
+    <dl id="dashStats">
+        <div><dt>总题量</dt><dd id="dashTotalQuestions">–</dd></div>
+        <div><dt>错题数</dt><dd id="dashWrongCount">–</dd></div>
+        <div><dt>近期正确率</dt><dd id="dashAccuracy">–</dd></div>
+        <div><dt>分类数</dt><dd id="dashCategories">–</dd></div>
+    </dl>
+    </div>
+
+    <div class="section-heading"><h2 class="section-title">我的题库</h2><small>进度自动保存</small></div>
+    <div class="row g-3" id="dashCategoryCards">
+        <div class="col-12"><div class="loading-overlay"><div class="spinner-border text-primary"></div></div></div>
+    </div>
+
+    <details class="theme-settings"><summary>个性化设置 · 背景、虚化与透明度</summary>
+    <div class="card card-stat p-3 mb-3" id="themeCard">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold">背景图片URL</label>
+                <div class="input-group input-group-sm">
+                    <input class="form-control" id="bgUrlInput" placeholder="输入图片URL地址..." onkeydown="if(event.key==='Enter')applyBgUrl()">
+                    <button class="btn btn-outline-primary" onclick="applyBgUrl()">应用</button>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">或上传图片</label>
+                <input class="form-control form-control-sm" type="file" id="bgFileInput" accept="image/*" onchange="applyBgFile(event)">
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-sm btn-outline-secondary w-100" onclick="resetBg()">恢复默认</button>
+            </div>
+            <div class="col-md-2" id="bgStatus" style="font-size:0.8rem;color:var(--slate-500)"></div>
+            <div class="col-12">
+                <div class="blur-controls">
+                    <div class="wallpaper-preview" aria-hidden="true">
+                        <div class="preview-nav"><span>首页　刷题　收藏</span></div>
+                        <div class="preview-card"><span>题目预览</span></div>
+                    </div>
+                    <div class="flex-grow-1">
+                        <label class="small fw-semibold" for="bgBlur">背景虚化</label>
+                        <output class="float-end small" for="bgBlur" id="bgBlurValue">关闭</output>
+                        <input class="form-range" type="range" min="0" max="20" step="1" value="0" id="bgBlur"
+                               oninput="previewBlur(this.valueAsNumber)" onchange="saveBlur(this.valueAsNumber)">
+                        <label class="small fw-semibold" for="navTransparency">顶部导航透明度</label>
+                        <output class="float-end small" for="navTransparency" id="navTransparencyValue"></output>
+                        <input class="form-range" type="range" min="0" max="100" id="navTransparency">
+                        <label class="small fw-semibold" for="cardTransparency">刷题卡透明度</label>
+                        <output class="float-end small" for="cardTransparency" id="cardTransparencyValue"></output>
+                        <input class="form-range" type="range" min="0" max="100" id="cardTransparency">
+                        <div class="small text-muted">设置背景图后，透明度越高，背景越清晰。题目和答案保留浅色衬底。</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</details>
+</div>
+
+<!-- ================================ -->
+<!-- TAB 2: Question Bank             -->
+<!-- ================================ -->
+<div class="tab-pane fade" id="tab-bank">
+    <h5 class="section-title">题库管理</h5>
+    <div class="filter-bar">
+    <div class="row g-2 mb-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small fw-semibold">分类</label><select class="form-select form-select-sm" id="bankFilterCat"><option value="">全部分类</option></select></div>
+        <div class="col-md-2"><label class="form-label small fw-semibold">题型</label><select class="form-select form-select-sm" id="bankFilterType"><option value="">全部题型</option><option value="single">单选</option><option value="multi">多选</option><option value="judge">判断</option><option value="fill">填空</option><option value="short">简答</option></select></div>
+        <div class="col-md-3"><label class="form-label small fw-semibold">搜索</label><input class="form-control form-control-sm" id="bankFilterSearch" placeholder="搜题目/来源/解析/选项... 回车搜索" onkeydown="if(event.key==='Enter')loadQuestionBank()"></div>
+        <div class="col-md-2"><button class="btn btn-sm btn-primary w-100" onclick="loadQuestionBank()">搜索</button></div>
+        <div class="col-md-2"><button class="btn btn-sm btn-primary w-100" onclick="openQuestionModal()">+ 添加题目</button></div>
+    </div>
+
+    <div class="d-flex gap-2 mb-2">
+        <button class="btn btn-sm btn-outline-danger" onclick="clearCategoryQuestions()" title="删除当前分类下所有题目">清空本分类</button>
+        <button class="btn btn-sm btn-outline-danger" onclick="clearAllQuestions()" title="删除全部题库、分类、错题、记录">清空全部题库</button>
+        <span class="text-muted small ms-2 align-self-center" id="bankBulkInfo"></span>
+    </div>
+    </div><!-- /filter-bar -->
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <small class="text-muted" id="bankPaginationInfo"></small>
+        <div class="btn-group btn-group-sm" id="bankPagination"></div>
+    </div>
+
+    <div class="table-container">
+        <table class="table table-custom">
+            <thead><tr><th style="width:60px">ID</th><th style="width:100px">分类</th><th style="width:70px">题型</th><th>题目内容</th><th style="width:70px">难度</th><th style="width:160px">操作</th></tr></thead>
+            <tbody id="bankTableBody"><tr><td colspan="6"><div class="loading-overlay"><div class="spinner-border spinner-border-sm text-primary"></div></div></td></tr></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ================================ -->
+<!-- TAB 3: Import                    -->
+<!-- ================================ -->
+<div class="tab-pane fade" id="tab-import">
+    <div class="row">
+        <div class="col-lg-7">
+            <div class="card card-stat p-4">
+                <h5 class="section-title">导入题库</h5>
+                <p class="text-muted small">支持导入 .json 文件，文件格式为包含题目对象数组的 JSON。</p>
+                <div class="mb-3">
+                    <label class="form-label">选择 JSON 文件</label>
+                    <input class="form-control" type="file" id="importFileInput" accept=".json" onchange="handleImportFile(event)">
+                </div>
+                <details class="mb-3" open>
+                    <summary class="fw-bold mb-2">Word / PDF / 学习资料 → AI 题库</summary>
+                    <p class="small text-muted">使用「AI 设置」中已接入的模型。先读取资料，再点转换；转换时会把资料发送给该模型。扫描 PDF 需要支持图片的模型。旧版 .doc 请先另存为 .docx。</p>
+                    <input class="form-control mb-2" type="file" id="documentFile" accept=".docx,.pdf">
+                    <div id="documentRange" class="row g-2 mb-2" hidden>
+                        <div class="col-5"><label class="small">起始页<input type="number" id="documentPageStart" class="form-control" min="1" value="1"></label></div>
+                        <div class="col-5"><label class="small">结束页<input type="number" id="documentPageEnd" class="form-control" min="1" value="1"></label></div>
+                        <div class="col-2 d-flex align-items-end"><button class="btn btn-sm btn-outline-secondary" id="documentReadRange">读取</button></div>
+                    </div>
+                    <label class="form-label small" for="documentText">资料预览（可编辑，也可直接粘贴学习资料或主题）</label>
+                    <textarea id="documentText" class="form-control mb-2" rows="5" placeholder="读取文档后这里会显示文字。扫描页面将在转换时交由 AI 识别。"></textarea>
+                    <div class="d-flex gap-2 align-items-end flex-wrap mb-2">
+                        <span class="small text-muted">题目数量：自动识别（转换后显示实际题数）</span>
+                        <button id="documentGenerate" class="btn btn-outline-primary">AI 转换为 JSON</button>
+                        <button id="documentCancel" class="btn btn-outline-secondary" hidden>取消</button>
+                    </div>
+                    <details class="mb-2"><summary class="small">查看 / 调整转换提示词</summary><textarea id="documentPrompt" class="form-control mt-2" rows="7"></textarea></details>
+                    <div id="documentStatus" class="small mb-2" role="status" aria-live="polite"></div>
+                    <div id="documentOutputPanel" hidden>
+                        <label class="form-label small">已验证的 JSON（确认右侧预览后，选择分类并导入）</label>
+                        <textarea id="documentOutput" class="form-control mb-2" rows="5" readonly></textarea>
+                        <button id="documentDownload" class="btn btn-sm btn-outline-secondary">保存 JSON 文件</button>
+                    </div>
+                </details>
+                <div class="mb-3">
+                    <label class="form-label">目标分类</label>
+                    <div class="row g-2">
+                        <div class="col-6"><select class="form-select form-select-sm" id="importCatSelect"><option value="">选择已有分类...</option></select></div>
+                        <div class="col-6"><input class="form-control form-control-sm" id="importCatNew" placeholder="或输入新分类名称"></div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">来源标记 (可选)</label>
+                    <input class="form-control form-control-sm" id="importSource" placeholder="如：入党积极分子真题">
+                </div>
+                <button class="btn btn-primary" id="importBtn" disabled onclick="doImport()">导入题目</button>
+                <div class="mt-2" id="importProgress"></div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card card-stat p-3" style="max-height:540px;overflow:hidden">
+                <h6 class="fw-bold mb-2" style="color:var(--brown-dark)">导入预览（<span id="importPreviewCount">0</span> 题）</h6>
+                <div style="max-height:460px;overflow-y:auto;" id="importPreview">
+                    <div class="empty-state"><div class="empty-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><p>请先选择 .json 文件</p></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================================ -->
+<!-- TAB 4: Quiz                      -->
+<!-- ================================ -->
+<div class="tab-pane fade" id="tab-quiz">
+    <div id="quizSetup">
+        <!-- Resume panel — shows ALL saved sessions -->
+        <div class="card card-stat p-3 mb-3" id="quizResumePanel" style="display:none;background:linear-gradient(135deg,#FEF3C7,#FFF5E6);border:1px solid rgba(217,119,6,.25);border-radius:14px">
+            <h6 class="fw-bold mb-2" style="color:var(--amber-dark)">&#128260; 已保存的刷题记录</h6>
+            <div id="quizResumeList"></div>
+        </div>
+        <div class="quiz-card fade-in">
+            <h5 class="section-title">刷题设置</h5>
+            <!-- Common row -->
+            <div class="row g-2 mb-3">
+                <div class="col-4"><label class="form-label small fw-semibold">刷题模式</label>
+                    <select class="form-select form-select-sm" id="quizMode" onchange="onQuizModeChange()">
+                        <option value="sequential">顺序刷题</option>
+                        <option value="random">随机刷题</option>
+                        <option value="exam">模拟考试</option>
+                        <option value="wrong_only">错题重做</option>
+                    </select>
+                </div>
+                <div class="col-4"><label class="form-label small fw-semibold">选择分类</label>
+                    <select class="form-select form-select-sm" id="quizCategory" onchange="onQuizModeChange()"><option value="0">全部分类</option></select>
+                </div>
+                <div class="col-4" id="quizTypeFilterCol"><label class="form-label small fw-semibold">筛选题型</label>
+                    <select class="form-select form-select-sm" id="quizQuestionType" onchange="onQuizModeChange()">
+                        <option value="">全部题型</option>
+                        <option value="single">单选题</option>
+                        <option value="multi">多选题</option>
+                        <option value="judge">判断题</option>
+                        <option value="fill">填空题</option>
+                        <option value="short">简答题</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- ── 通用：各题型数量设置（所有模式共用） ── -->
+            <div class="card card-stat p-3 mb-2" style="background:var(--amber-light);border:1px solid rgba(217,119,6,.18)">
+                <h6 class="fw-bold mb-2" style="color:var(--amber-dark);font-size:0.9rem">各题型数量 <small class="text-muted fw-normal" id="typeTotalInfo">总计 0 题</small></h6>
+                <div class="row g-2 mb-2">
+                    <div class="col"><label class="form-label small fw-semibold">单选 <span class="text-muted" id="availSingle" style="font-size:0.72rem">(共0题)</span></label><input type="number" class="form-control form-control-sm type-count" id="typeSingleCount" value="10" min="0" max="100" onchange="updateTypeTotal()"></div>
+                    <div class="col"><label class="form-label small fw-semibold">多选 <span class="text-muted" id="availMulti"  style="font-size:0.72rem">(共0题)</span></label><input type="number" class="form-control form-control-sm type-count" id="typeMultiCount"  value="5"  min="0" max="100" onchange="updateTypeTotal()"></div>
+                    <div class="col"><label class="form-label small fw-semibold">判断 <span class="text-muted" id="availJudge" style="font-size:0.72rem">(共0题)</span></label><input type="number" class="form-control form-control-sm type-count" id="typeJudgeCount" value="5"  min="0" max="100" onchange="updateTypeTotal()"></div>
+                    <div class="col"><label class="form-label small fw-semibold">填空 <span class="text-muted" id="availFill"  style="font-size:0.72rem">(共0题)</span></label><input type="number" class="form-control form-control-sm type-count" id="typeFillCount"  value="3"  min="0" max="100" onchange="updateTypeTotal()"></div>
+                    <div class="col"><label class="form-label small fw-semibold">简答 <span class="text-muted" id="availShort" style="font-size:0.72rem">(共0题)</span></label><input type="number" class="form-control form-control-sm type-count" id="typeShortCount" value="2"  min="0" max="100" onchange="updateTypeTotal()"></div>
+                </div>
+                <!-- Mode-specific extras -->
+                <div id="examExtra" style="display:none" class="row g-2 align-items-end mb-2">
+                    <div class="col-6"><label class="form-label small fw-semibold">考试时间 <small class="text-muted fw-normal">(分钟)</small></label><input class="form-control form-control-sm" type="number" id="quizTimeLimit" value="30" min="1" max="180"></div>
+                </div>
+                <div id="wrongExtra" style="display:none" class="row g-2 align-items-end mb-2">
+                    <div class="col-6"><label class="form-label small fw-semibold">错题范围</label>
+                        <select class="form-select form-select-sm" id="quizWrongSub" onchange="refreshTypeAvail()">
+                            <option value="all">所有错题</option>
+                            <option value="unmastered">未做对的错题</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn btn-sm btn-primary w-100" id="startBtn" onclick="startQuiz()" style="padding:0.45rem">开始刷题</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="quizActive" style="display:none;">
+        <div class="quiz-card fade-in">
+            <div class="practice-header">
+            <div class="practice-meta">
+                <strong id="quizProgressText"></strong>
+                <span id="quizScoreText"></span>
+                <span id="quizTimer" style="display:none"></span>
+                <button class="btn btn-sm" onclick="endQuiz()">结束刷题</button>
+            </div>
+            <div class="progress"><div class="progress-bar" id="quizProgressBar" style="width:0%"></div></div>
+            <div class="practice-tools">
+                <button class="btn btn-sm" onclick="saveQuizAndExit()">保存退出</button>
+                <button class="btn btn-sm" onclick="editQuizQuestion()">修改此题</button>
+                <button class="btn btn-sm text-danger" onclick="deleteQuizQuestion()">删除此题</button>
+                <button class="btn btn-sm" id="quizAiCheckBtn" onclick="doQuizAiCheck()" title="让AI做这道题并对比答案">AI 检校</button>
+            </div>
+            <details class="sheet-panel" ontoggle="if(this.open) centerCurrentNumber()">
+                <summary>答题卡</summary>
+                <div class="answer-sheet" id="quizAnswerSheet"></div>
+            </details>
+            </div>
+            <!-- Inline Edit Form (replaces modal, zero backdrop issues) -->
+            <div class="card p-3 mb-3" id="quizEditForm" style="display:none;border:2px solid var(--amber);border-radius:14px;background:#fff">
+                <h6 class="fw-bold mb-2" style="color:var(--amber-dark)">编辑题目</h6>
+                <input type="hidden" id="qeId_quiz">
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small fw-semibold">分类</label><select class="form-select form-select-sm" id="qeCategory_quiz"></select></div>
+                    <div class="col-3"><label class="form-label small fw-semibold">题型</label><select class="form-select form-select-sm" id="qeType_quiz" onchange="onQeTypeChange_quiz()"><option value="single">单选</option><option value="multi">多选</option><option value="judge">判断</option><option value="fill">填空</option><option value="short">简答</option></select></div>
+                    <div class="col-3"><label class="form-label small fw-semibold">难度</label><select class="form-select form-select-sm" id="qeDifficulty_quiz"><option value="1">1星</option><option value="2">2星</option><option value="3" selected>3星</option><option value="4">4星</option><option value="5">5星</option></select></div>
+                </div>
+                <div class="mb-2"><label class="form-label small fw-semibold">题目内容</label><textarea class="form-control form-control-sm" id="qeContent_quiz" rows="3"></textarea></div>
+                <div class="mb-2" id="qeOptionsGroup_quiz"><label class="form-label small fw-semibold">选项（一行一个）</label><textarea class="form-control form-control-sm" id="qeOptions_quiz" rows="4" placeholder="A. 选项A&#10;B. 选项B&#10;C. 选项C&#10;D. 选项D"></textarea></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-8"><label class="form-label small fw-semibold">正确答案</label><input class="form-control form-control-sm" id="qeAnswer_quiz"></div>
+                    <div class="col-4"><label class="form-label small fw-semibold">来源</label><input class="form-control form-control-sm" id="qeSource_quiz" placeholder="manual"></div>
+                </div>
+                <div class="mb-2"><label class="form-label small fw-semibold">解析</label><textarea class="form-control form-control-sm" id="qeAnalysis_quiz" rows="2"></textarea></div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-primary" onclick="saveQuizEdit()">保存修改</button>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="cancelQuizEdit()">取消</button>
+                </div>
+            </div>
+            <div id="quizQuestionArea"></div>
+            <!-- AI 检校结果区 -->
+            <div id="quizAiResult" style="display:none;margin-top:0.75rem;padding:0.75rem 1rem;border-radius:12px;border:2px solid #3B82F6;background:#EFF6FF;font-size:0.88rem;line-height:1.7"></div>
+        </div>
+    </div>
+
+    <div id="quizSummary" style="display:none;">
+        <div class="quiz-card fade-in text-center">
+            <div style="font-size:4rem;" id="quizSummaryEmoji">&#x1F389;</div>
+            <h3 class="mb-2">刷题完成！</h3>
+            <div class="row g-3 mt-3">
+                <div class="col-4"><div class="card card-stat p-3"><div class="stat-value" style="color:var(--purple)" id="quizSummaryTotal">0</div><div class="stat-label">总题数</div></div></div>
+                <div class="col-4"><div class="card card-stat p-3"><div class="stat-value" style="color:var(--green)" id="quizSummaryCorrect">0</div><div class="stat-label">正确</div></div></div>
+                <div class="col-4"><div class="card card-stat p-3"><div class="stat-value" style="color:var(--red)" id="quizSummaryWrong">0</div><div class="stat-label">错误</div></div></div>
+            </div>
+            <h4 class="mt-3" id="quizSummaryScore"></h4>
+            <button class="btn btn-primary mt-2" onclick="resetQuiz()">再来一次</button>
+        </div>
+    </div>
+</div>
+
+<!-- ================================ -->
+<!-- Favorites -->
+<div class="tab-pane fade" id="tab-favorites">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <h5 class="section-title m-0">我的收藏</h5>
+        <span class="small text-muted" id="favoriteCount" aria-live="polite"></span>
+        <select id="favoriteFilter" class="form-select form-select-sm ms-auto" aria-label="按题库筛选收藏" onchange="loadFavorites()"></select>
+    </div>
+    <div id="favoriteList"></div>
+</div>
+
+<!-- TAB 5: Wrong Book                -->
+<!-- ================================ -->
+<div class="tab-pane fade" id="tab-wrong">
+    <h5 class="section-title">错题本</h5>
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div class="d-flex gap-2 align-items-center">
+            <select class="form-select form-select-sm" id="wrongFilterCat" onchange="loadWrongBook()" style="width:auto;"><option value="0">全部分类</option></select>
+            <span class="text-muted small" id="wrongCountInfo"></span>
+        </div>
+        <div>
+            <button class="btn btn-sm btn-outline-primary me-1" onclick="loadWrongBook()">刷新</button>
+            <button class="btn btn-sm btn-warning" onclick="redoWrongQuestions()">重做错题</button>
+        </div>
+    </div>
+    <div class="table-container">
+        <table class="table table-custom">
+            <thead><tr><th style="width:60px">ID</th><th style="width:100px">分类</th><th>题目</th><th>你的答案</th><th>正确答案</th><th style="width:70px">错误次数</th><th style="width:80px">状态</th><th style="width:120px">操作</th></tr></thead>
+            <tbody id="wrongTableBody"><tr><td colspan="8"><div class="loading-overlay"><div class="spinner-border spinner-border-sm text-primary"></div></div></td></tr></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ================================ -->
+<!-- TAB 6: AI Assistant              -->
+<!-- ================================ -->
+<div class="tab-pane fade" id="tab-ai">
+    <ul class="nav nav-pills mb-3" id="aiSubTabs">
+        <li class="nav-item"><button class="nav-link active" data-ai-sub="config" onclick="switchAiSub('config')">AI配置</button></li>
+        <li class="nav-item"><button class="nav-link" data-ai-sub="analyze" onclick="switchAiSub('analyze')">AI解析</button></li>
+        <li class="nav-item"><button class="nav-link" data-ai-sub="variant" onclick="switchAiSub('variant')">举一反三</button></li>
+        <li class="nav-item"><button class="nav-link" data-ai-sub="generate" onclick="switchAiSub('generate')">AI出题</button></li>
+    </ul>
+
+    <!-- Sub: Config -->
+    <div id="aiSubConfig" class="ai-sub-pane">
+        <div class="card card-stat p-4 fade-in">
+            <h5 class="section-title">AI 配置</h5>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">服务提供商</label>
+                    <select class="form-select" id="aiProvider" onchange="onAiProviderChange()">
+                        <option value="openai">OpenAI</option>
+                        <option value="kimi">Kimi (Moonshot)</option>
+                        <option value="deepseek">DeepSeek</option>
+                        <option value="qwen">Qwen (通义千问)</option>
+                        <option value="glm">GLM (智谱)</option>
+                        <option value="ollama">Ollama</option>
+                        <option value="custom">自定义</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">模型</label>
+                    <input class="form-control" id="aiModel" placeholder="模型名称">
+                </div>
+                <div class="col-12">
+                    <label class="form-label">API Base URL</label>
+                    <input class="form-control" id="aiBaseUrl" placeholder="https://api.openai.com/v1">
+                </div>
+                <div class="col-12">
+                    <label class="form-label">API Key</label>
+                    <input class="form-control" type="password" id="aiApiKey" placeholder="sk-...">
+                </div>
+                <div class="col-12">
+                    <button class="btn btn-primary" onclick="saveAiConfig()">保存配置</button>
+                    <button class="btn btn-outline-secondary ms-2" onclick="testAiConnection()">测试连接</button>
+                    <span id="aiTestResult" class="ms-2 small"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sub: Analyze -->
+    <div id="aiSubAnalyze" class="ai-sub-pane" style="display:none;">
+        <div class="card card-stat p-4 fade-in">
+            <h5 class="section-title">AI 题目解析</h5>
+            <div class="mb-3">
+                <label class="form-label">选择题目</label>
+                <select class="form-select" id="aiAnalyzeQuestion"><option value="">请选择...</option></select>
+            </div>
+            <button class="btn btn-primary" onclick="doAiAnalyze()">开始解析</button>
+            <div class="mt-3 ai-response" id="aiAnalyzeResult" style="display:none;"></div>
+        </div>
+    </div>
+
+    <!-- Sub: Variant -->
+    <div id="aiSubVariant" class="ai-sub-pane" style="display:none;">
+        <div class="card card-stat p-4 fade-in">
+            <h5 class="section-title">举一反三</h5>
+            <p class="text-muted small">根据已有题目生成一道同类型的变体题</p>
+            <div class="mb-3">
+                <label class="form-label">选择原题</label>
+                <select class="form-select" id="aiVariantQuestion"><option value="">请选择...</option></select>
+            </div>
+            <button class="btn btn-primary" onclick="doAiVariant()">生成变体题</button>
+            <div class="mt-3 ai-response" id="aiVariantResult" style="display:none;"></div>
+            <div class="mt-2" id="aiVariantSaveArea" style="display:none;"></div>
+        </div>
+    </div>
+
+    <!-- Sub: Generate -->
+    <div id="aiSubGenerate" class="ai-sub-pane" style="display:none;">
+        <div class="card card-stat p-4 fade-in">
+            <h5 class="section-title">AI 出题</h5>
+            <div class="row g-3">
+                <div class="col-md-12"><label class="form-label">知识点/主题</label><input class="form-control" id="aiGenTopic" placeholder="如：中国共产党的成立"></div>
+                <div class="col-md-4"><label class="form-label">题型</label>
+                    <select class="form-select" id="aiGenType">
+                        <option value="single">单选</option><option value="multi">多选</option><option value="judge">判断</option><option value="fill">填空</option><option value="short">简答</option>
+                    </select>
+                </div>
+                <div class="col-md-4"><label class="form-label">难度 (1-5)</label>
+                    <input class="form-control" type="number" id="aiGenDifficulty" value="3" min="1" max="5">
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <button class="btn btn-primary w-100" onclick="doAiGenerate()">生成题目</button>
+                </div>
+            </div>
+            <div class="mt-3 ai-response" id="aiGenResult" style="display:none;"></div>
+            <div class="mt-2" id="aiGenSaveArea" style="display:none;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ================================ -->
+<!-- TAB 7: Stats                     -->
+<!-- ================================ -->
+<div class="tab-pane fade" id="tab-stats">
+
+    <!-- Row 1: Per-category stat cards -->
+    <h5 class="section-title">分类统计</h5>
+    <div class="row g-3 mb-4" id="statsCategoryCards">
+        <div class="col-12"><div class="loading-overlay"><div class="spinner-border text-primary"></div></div></div>
+    </div>
+
+    <!-- Row 2: 3 Charts — Bar, Donut, Line -->
+    <div class="row g-3 mb-4">
+        <div class="col-lg-4">
+            <div class="card card-stat p-4 chart-card">
+                <h5 class="section-title">正确率对比</h5>
+                <div class="chart-wrap"><canvas id="statsBarChart"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card card-stat p-4 chart-card">
+                <h5 class="section-title">题型分布</h5>
+                <div class="chart-wrap"><canvas id="statsTypeChart"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card card-stat p-4 chart-card">
+                <h5 class="section-title">得分趋势</h5>
+                <div class="chart-wrap"><canvas id="statsLineChart"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Row 3: AI Analysis -->
+    <h5 class="section-title">AI 学习分析</h5>
+    <div class="card card-stat p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+            <p class="text-muted small mb-0">基于你的刷题数据，AI 分析薄弱环节并给出学习建议</p>
+            <button class="btn btn-sm btn-primary" id="aiStatsBtn" onclick="doAiStatsAnalysis()">
+                <span id="aiStatsBtnText">AI 分析</span>
+            </button>
+        </div>
+        <div id="aiStatsResult" class="ai-response" style="display:none;min-height:80px;"></div>
+        <div id="aiStatsPlaceholder" class="text-center text-muted py-3">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <p class="mt-2 mb-0">点击"AI 分析"按钮，让 AI 帮你分析答题情况</p>
+        </div>
+    </div>
+
+    <!-- Row 4: History + Summary -->
+    <h5 class="section-title">刷题历史</h5>
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="card card-stat p-4" style="max-height:420px;overflow:hidden">
+                <div id="statsHistory" style="max-height:370px;overflow-y:auto;">
+                    <div class="loading-overlay"><div class="spinner-border spinner-border-sm text-primary"></div></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card card-stat p-4">
+                <h6 class="fw-bold mb-3" style="color:var(--amber-dark)">总体概览</h6>
+                <div id="statsSummary"></div>
+                <hr class="my-3" style="border-color:rgba(217,119,6,.12)">
+                <h6 class="fw-bold mb-2" style="color:var(--amber-dark)">薄弱知识点</h6>
+                <div id="statsWeakAreas" class="text-muted small">先进行 AI 分析以获取建议</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div><!-- /tab-content -->
+</div><!-- /container -->
+</div><!-- /content wrapper -->
+
+<!-- ===== Question Detail Modal ===== -->
+<div class="modal fade" id="questionDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">题目详情</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body" id="questionDetailBody"></div>
+        <div class="modal-footer">
+            <button class="btn btn-outline-primary btn-sm" id="detailEditBtn">编辑</button>
+            <button class="btn btn-outline-danger btn-sm" id="detailDeleteBtn">删除</button>
+            <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">关闭</button>
+        </div>
+    </div></div>
+</div>
+
+<!-- ===== Question Edit Modal ===== -->
+<div class="modal fade" id="questionEditModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="questionEditTitle">添加题目</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <input type="hidden" id="qeId">
+            <div class="row g-2 mb-2">
+                <div class="col-md-6"><label class="form-label small">分类</label><select class="form-select form-select-sm" id="qeCategory"></select></div>
+                <div class="col-md-3"><label class="form-label small">题型</label>
+                    <select class="form-select form-select-sm" id="qeType" onchange="onQeTypeChange()">
+                        <option value="single">单选</option><option value="multi">多选</option><option value="judge">判断</option><option value="fill">填空</option><option value="short">简答</option>
+                    </select>
+                </div>
+                <div class="col-md-3"><label class="form-label small">难度</label>
+                    <select class="form-select form-select-sm" id="qeDifficulty">
+                        <option value="1">1星</option><option value="2">2星</option><option value="3" selected>3星</option><option value="4">4星</option><option value="5">5星</option>
+                    </select>
+                </div>
+            </div>
+            <div class="mb-2"><label class="form-label small">题目内容 <span class="text-danger">*</span></label><textarea class="form-control form-control-sm" id="qeContent" rows="3" placeholder="输入题目内容..."></textarea></div>
+            <div class="mb-2" id="qeOptionsGroup"><label class="form-label small">选项 (一行一个，如 A. 选项内容)</label><textarea class="form-control form-control-sm" id="qeOptions" rows="4" placeholder="A. 选项A&#10;B. 选项B&#10;C. 选项C&#10;D. 选项D"></textarea></div>
+            <div class="row g-2 mb-2">
+                <div class="col-md-6"><label class="form-label small">正确答案 <span class="text-danger">*</span></label><input class="form-control form-control-sm" id="qeAnswer" placeholder="如：A 或 ABC 或 对 或 答案文本"></div>
+                <div class="col-md-6"><label class="form-label small">来源</label><input class="form-control form-control-sm" id="qeSource" placeholder="如：manual"></div>
+            </div>
+            <div class="mb-2"><label class="form-label small">解析</label><textarea class="form-control form-control-sm" id="qeAnalysis" rows="3" placeholder="题目解析..."></textarea></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-primary btn-sm" onclick="saveQuestion()">保存</button>
+            <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">取消</button>
+        </div>
+    </div></div>
+</div>
+
+<script src="packaging/web/vendor/bootstrap.bundle.min.js"></script>
+<script src="web/ai-import-core.js"></script>
+<script src="web/document-import.js"></script>
+<script>
+// ============================================================
+// Embedded Sample Questions (80 questions)
+// ============================================================
+const SAMPLE_QUESTIONS = [
+  {"question_type":"single","content":"中国共产党成立于哪一年？","options":["1919年","1920年","1921年","1922年"],"answer":"C","analysis":"中国共产党于1921年7月23日在上海召开第一次全国代表大会，标志着中国共产党的正式成立。","difficulty":1,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"中国共产党的根本宗旨是什么？","options":["实现共产主义","全心全意为人民服务","建设社会主义现代化强国","发展社会主义民主政治"],"answer":"B","analysis":"全心全意为人民服务是中国共产党的根本宗旨，是党的一切工作的出发点和落脚点。","difficulty":1,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"中国共产党以什么作为自己的行动指南？","options":["马克思列宁主义","毛泽东思想","中国特色社会主义理论体系","马克思列宁主义、毛泽东思想、邓小平理论、\"三个代表\"重要思想、科学发展观、习近平新时代中国特色社会主义思想"],"answer":"D","analysis":"党章明确规定，中国共产党以马克思列宁主义、毛泽东思想、邓小平理论、\"三个代表\"重要思想、科学发展观、习近平新时代中国特色社会主义思想作为自己的行动指南。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"中国共产党在社会主义初级阶段的基本路线是什么？","options":["以经济建设为中心","坚持四项基本原则，坚持改革开放","领导和团结全国各族人民，以经济建设为中心，坚持四项基本原则，坚持改革开放，自力更生，艰苦创业，为把我国建设成为富强民主文明和谐美丽的社会主义现代化强国而奋斗","解放和发展社会生产力"],"answer":"C","analysis":"这是党章规定的党在社会主义初级阶段的基本路线的完整表述。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"四项基本原则的核心是什么？","options":["坚持社会主义道路","坚持人民民主专政","坚持中国共产党的领导","坚持马克思列宁主义毛泽东思想"],"answer":"C","analysis":"四项基本原则的核心是坚持中国共产党的领导。党的领导是中国特色社会主义最本质的特征。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"党员的党龄从何时算起？","options":["递交入党申请书之日","确定为入党积极分子之日","支部大会通过其为预备党员之日","预备期满转为正式党员之日"],"answer":"D","analysis":"党章规定，党员的党龄从预备期满转为正式党员之日算起。","difficulty":1,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"预备党员的预备期为多长时间？","options":["三个月","六个月","一年","两年"],"answer":"C","analysis":"党章规定，预备党员的预备期为一年。党组织对预备党员应当认真教育和考察。","difficulty":1,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"中国共产党党徽由什么组成？","options":["镰刀和锤头","五星和麦穗","镰刀和斧头","天安门和齿轮"],"answer":"A","analysis":"中国共产党党徽为镰刀和锤头组成的图案，象征着工人阶级和农民阶级的联盟。","difficulty":1,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"党的最高领导机关是什么？","options":["中央政治局","中央委员会","党的全国代表大会和它所产生的中央委员会","中央政治局常务委员会"],"answer":"C","analysis":"党章规定，党的最高领导机关，是党的全国代表大会和它所产生的中央委员会。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"党的全国代表大会每几年举行一次？","options":["三年","四年","五年","六年"],"answer":"C","analysis":"党章规定，党的全国代表大会每五年举行一次，由中央委员会召集。","difficulty":1,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"中国共产党的组织原则是什么？","options":["民主集中制","集体领导制","少数服从多数","下级服从上级"],"answer":"A","analysis":"民主集中制是党的根本组织原则和领导制度，是民主基础上的集中和集中指导下的民主相结合。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"党的最高理想和最终目标是什么？","options":["建设社会主义现代化强国","实现中华民族伟大复兴","实现共产主义","全面建成小康社会"],"answer":"C","analysis":"党章明确指出，党的最高理想和最终目标是实现共产主义。","difficulty":1,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"中国共产党是中国工人阶级的先锋队，同时是中国人民和什么的先锋队？","options":["中国社会","中华民族","中国各民族","中国公民"],"answer":"B","analysis":"党章规定，中国共产党是中国工人阶级的先锋队，同时是中国人民和中华民族的先锋队。","difficulty":1,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"发展党员必须经过党的支部，坚持什么原则？","options":["个别吸收","集体吸收","分批吸收","统一吸收"],"answer":"A","analysis":"党章规定，发展党员必须经过党的支部，坚持个别吸收的原则。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"党员如果没有正当理由，连续多长时间不参加党的组织生活，或不交纳党费，或不做党所分配的工作，就被认为是自行脱党？","options":["三个月","六个月","一年","两年"],"answer":"B","analysis":"党章规定，党员如果没有正当理由，连续六个月不参加党的组织生活，或不交纳党费，或不做党所分配的工作，就被认为是自行脱党。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"留党察看最长不超过多长时间？","options":["六个月","一年","两年","三年"],"answer":"C","analysis":"党章规定，留党察看最长不超过两年。党员在留党察看期间没有表决权、选举权和被选举权。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"党的纪律处分有哪几种？","options":["警告、严重警告、撤销党内职务、留党察看、开除党籍","警告、记过、记大过、降级、撤职","批评教育、警告、严重警告、撤销职务、开除","警告、记过、撤职、留党察看、开除党籍"],"answer":"A","analysis":"党章规定，党的纪律处分有五种：警告、严重警告、撤销党内职务、留党察看、开除党籍。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"什么是党的生命？","options":["党的团结统一","党内民主","党的纪律","党的路线"],"answer":"B","analysis":"党内民主是党的生命，是保持党的生机活力的重要保证。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"申请加入中国共产党，年满多少周岁的中国工人、农民、军人、知识分子和其他社会阶层的先进分子可以提出申请？","options":["十六周岁","十八周岁","二十周岁","二十二周岁"],"answer":"B","analysis":"党章规定，年满十八岁的中国工人、农民、军人、知识分子和其他社会阶层的先进分子，承认党的纲领和章程，愿意参加党的一个组织并在其中积极工作、执行党的决议和按期交纳党费的，可以申请加入中国共产党。","difficulty":1,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"党的三大作风是什么？","options":["理论联系实际、密切联系群众、艰苦奋斗","理论联系实际、密切联系群众、批评与自我批评","实事求是、群众路线、独立自主","解放思想、实事求是、与时俱进"],"answer":"B","analysis":"理论联系实际、密切联系群众、批评与自我批评是党的三大优良作风，是毛泽东在党的七大上概括的。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"\"三会一课\"制度中的\"三会\"不包括什么？","options":["支部党员大会","支部委员会","党小组会","民主生活会"],"answer":"D","analysis":"\"三会一课\"中的\"三会\"指支部党员大会、支部委员会和党小组会，\"一课\"指按时上好党课。民主生活会不属于\"三会一课\"。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"党的根本大法是什么？","options":["《中国共产党纪律处分条例》","《中国共产党章程》","《中国共产党廉洁自律准则》","《关于新形势下党内政治生活的若干准则》"],"answer":"B","analysis":"《中国共产党章程》是党的根本大法，是全党必须共同遵守的根本行为规范。","difficulty":1,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"中国共产党成立的具体时间是？","options":["1919年5月4日","1921年7月1日","1921年7月23日","1921年8月1日"],"answer":"C","analysis":"中国共产党第一次全国代表大会于1921年7月23日在上海开幕，标志着中国共产党正式成立。后来将7月1日定为建党纪念日。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"遵义会议是哪一年召开的？","options":["1933年","1934年","1935年","1936年"],"answer":"C","analysis":"遵义会议于1935年1月在贵州遵义召开，是党的历史上一个生死攸关的转折点，确立了毛泽东在党和红军中的领导地位。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"中华人民共和国成立的时间是？","options":["1945年10月1日","1949年9月21日","1949年10月1日","1950年10月1日"],"answer":"C","analysis":"1949年10月1日，毛泽东在天安门城楼庄严宣告中华人民共和国中央人民政府成立。","difficulty":1,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"党的十一届三中全会是在哪一年召开的？","options":["1976年","1977年","1978年","1979年"],"answer":"C","analysis":"1978年12月召开的党的十一届三中全会，作出了实行改革开放的历史性决策，是新中国成立以来党的历史上具有深远意义的伟大转折。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"中国梦的基本内涵是什么？","options":["国家富强","民族振兴","人民幸福","国家富强、民族振兴、人民幸福"],"answer":"D","analysis":"中国梦的基本内涵是实现国家富强、民族振兴、人民幸福。","difficulty":1,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"\"四个全面\"战略布局不包括下列哪一项？","options":["全面建成社会主义现代化强国","全面深化改革","全面依法治国","全面改革开放"],"answer":"D","analysis":"\"四个全面\"战略布局是：全面建成社会主义现代化强国、全面深化改革、全面依法治国、全面从严治党。\"全面改革开放\"不在其中。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"\"四个意识\"是指什么？","options":["政治意识、大局意识、核心意识、看齐意识","政治意识、责任意识、核心意识、看齐意识","政治意识、大局意识、担当意识、看齐意识","政治意识、大局意识、核心意识、服务意识"],"answer":"A","analysis":"\"四个意识\"是指政治意识、大局意识、核心意识、看齐意识，必须增强\"四个意识\"、坚定\"四个自信\"、做到\"两个维护\"。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"中国特色社会主义最本质的特征是什么？","options":["人民当家作主","中国共产党领导","依法治国","公有制为主体"],"answer":"B","analysis":"中国共产党领导是中国特色社会主义最本质的特征，是中国特色社会主义制度的最大优势。","difficulty":1,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"党的思想路线是什么？","options":["实事求是","一切从实际出发，理论联系实际，实事求是，在实践中检验真理和发展真理","解放思想，实事求是","与时俱进，求真务实"],"answer":"B","analysis":"党的思想路线是一切从实际出发，理论联系实际，实事求是，在实践中检验真理和发展真理。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"中国共产党的最大政治优势是什么？","options":["理论优势","组织优势","密切联系群众","制度优势"],"answer":"C","analysis":"密切联系群众是党的最大政治优势，脱离群众是党执政后的最大危险。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"中国共产党第一次全国代表大会最初在哪里召开？","options":["北京","广州","上海","武汉"],"answer":"C","analysis":"中国共产党第一次全国代表大会于1921年7月23日在上海法租界望志路106号（今兴业路76号）开幕，后转移到浙江嘉兴南湖的游船上继续举行。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"南昌起义的时间是？","options":["1927年4月12日","1927年8月1日","1927年9月9日","1927年10月1日"],"answer":"B","analysis":"1927年8月1日，南昌起义打响了武装反抗国民党反动派的第一枪，标志着中国共产党独立领导革命战争、创建人民军队和武装夺取政权的开始。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"毛泽东思想在哪一次会议上被确立为党的指导思想？","options":["遵义会议","党的六届六中全会","党的七大","党的八大"],"answer":"C","analysis":"1945年召开的党的七大，将毛泽东思想确立为党的指导思想并写入党章。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"邓小平理论在哪一次会议上被确立为党的指导思想？","options":["党的十四大","党的十五大","党的十六大","党的十七大"],"answer":"B","analysis":"1997年召开的党的十五大，将邓小平理论确立为党的指导思想并写入党章。","difficulty":3,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"\"三个代表\"重要思想是哪一年提出的？","options":["1997年","1999年","2000年","2002年"],"answer":"C","analysis":"2000年2月，江泽民在广东考察工作时首次提出\"三个代表\"重要思想。2002年党的十六大将其确立为党的指导思想。","difficulty":3,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"科学发展观的核心是什么？","options":["发展","以人为本","全面协调可持续","统筹兼顾"],"answer":"B","analysis":"科学发展观的第一要义是发展，核心是以人为本，基本要求是全面协调可持续，根本方法是统筹兼顾。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"中国特色社会主义进入新时代的标志是哪个重大政治论断？","options":["党的十八大的召开","党的十九大的召开","社会主要矛盾的变化","全面建成小康社会的实现"],"answer":"B","analysis":"党的十九大（2017年）作出\"中国特色社会主义进入新时代\"的重大政治论断，确立了习近平新时代中国特色社会主义思想为党的指导思想。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"现阶段我国社会的主要矛盾是什么？","options":["人民日益增长的物质文化需要同落后的社会生产之间的矛盾","人民日益增长的美好生活需要和不平衡不充分的发展之间的矛盾","经济发展与环境保护之间的矛盾","城乡发展不平衡的矛盾"],"answer":"B","analysis":"党的十九大提出，我国社会主要矛盾已经转化为人民日益增长的美好生活需要和不平衡不充分的发展之间的矛盾。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"党的群众路线的基本内容是什么？","options":["一切为了群众，一切依靠群众","从群众中来，到群众中去","一切为了群众，一切依靠群众，从群众中来，到群众中去","密切联系群众，服务群众"],"answer":"C","analysis":"群众路线是党的根本工作路线，其基本内容是：一切为了群众，一切依靠群众，从群众中来，到群众中去。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"入党誓词中\"为共产主义奋斗终身，随时准备为党和人民牺牲一切\"的下句是？","options":["永不叛党","永不背叛","对党忠诚","全心全意为人民服务"],"answer":"A","analysis":"入党誓词全文：我志愿加入中国共产党，拥护党的纲领，遵守党的章程，履行党员义务，执行党的决定，严守党的纪律，保守党的秘密，对党忠诚，积极工作，为共产主义奋斗终身，随时准备为党和人民牺牲一切，永不叛党。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"两个\"维护\"的具体内容是什么？","options":["坚决维护党中央权威和党的团结统一","坚决维护习近平总书记党中央的核心、全党的核心地位，坚决维护党中央权威和集中统一领导","坚决维护党的纪律和党的规矩","坚决维护党的团结和国家的统一"],"answer":"B","analysis":"两个\"维护\"：坚决维护习近平总书记党中央的核心、全党的核心地位，坚决维护党中央权威和集中统一领导。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"以下哪项不属于党员的义务？","options":["认真学习党的理论","贯彻执行党的基本路线","对党的工作提出建议和倡议","行使表决权、选举权，有被选举权"],"answer":"D","analysis":"行使表决权、选举权和被选举权属于党员的权利，而非义务。党章规定了党员的八项义务和八项权利。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"中国共产党的三大历史任务是什么？","options":["推进现代化建设、完成祖国统一、维护世界和平与促进共同发展","建设小康社会、推进改革、促进发展","经济发展、政治稳定、文化繁荣","工业化、信息化、城镇化"],"answer":"A","analysis":"党章指出，我国社会主义建设的根本任务是进一步解放生产力，发展生产力，逐步实现社会主义现代化，并为此而改革生产关系和上层建筑中不适应生产力发展的方面和环节。党的三大历史任务是：推进现代化建设、完成祖国统一、维护世界和平与促进共同发展。","difficulty":3,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"入党积极分子经过多长时间的培养教育和考察，才能列为发展对象？","options":["三个月以上","半年以上","一年以上","两年以上"],"answer":"C","analysis":"《中国共产党发展党员工作细则》规定，入党积极分子经过一年以上培养教育和考察，基本具备党员条件的，才能列为发展对象。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"党的民主集中制的基本原则中，\"四个服从\"不包括什么？","options":["个人服从组织","少数服从多数","党员服从干部","全党各个组织和全体党员服从党的全国代表大会和中央委员会"],"answer":"C","analysis":"\"四个服从\"包括：党员个人服从党的组织、少数服从多数、下级组织服从上级组织、全党各个组织和全体党员服从党的全国代表大会和中央委员会。\"党员服从干部\"不在其中。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"中国共产党领导的第一次工人运动高潮的起点是什么？","options":["京汉铁路大罢工","香港海员大罢工","安源路矿工人大罢工","省港大罢工"],"answer":"B","analysis":"1922年1月爆发的香港海员大罢工，是中国共产党领导的第一次工人运动高潮的起点。","difficulty":3,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"长征途中召开的哪次会议是党的历史上一个生死攸关的转折点？","options":["遵义会议","瓦窑堡会议","洛川会议","延安会议"],"answer":"A","analysis":"1935年1月召开的遵义会议，结束了\"左\"倾教条主义在中央的统治，确立了毛泽东在党和红军中的领导地位，在极端危急的历史关头挽救了党，挽救了红军，挽救了中国革命。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"抗日战争全面爆发的标志性事件是什么？","options":["九一八事变","华北事变","卢沟桥事变","西安事变"],"answer":"C","analysis":"1937年7月7日的卢沟桥事变（七七事变），标志着日本帝国主义全面侵华战争的开始，也是中华民族进行全面抗战的起点。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"党的七届二中全会提出的\"两个务必\"是什么？","options":["务必保持谦虚谨慎、不骄不躁的作风，务必保持艰苦奋斗的作风","务必保持党的先进性，务必保持党的纯洁性","务必坚持实事求是，务必坚持群众路线","务必保持革命精神，务必保持团结统一"],"answer":"A","analysis":"1949年3月召开的七届二中全会，毛泽东提出\"务必使同志们继续地保持谦虚、谨慎、不骄、不躁的作风，务必使同志们继续地保持艰苦奋斗的作风\"。","difficulty":3,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"党的基本路线的核心内容是什么？","options":["一个中心，两个基本点","坚持党的领导","坚持改革开放","坚持四项基本原则"],"answer":"A","analysis":"党在社会主义初级阶段基本路线的核心内容是一个中心（以经济建设为中心）、两个基本点（坚持四项基本原则，坚持改革开放）。","difficulty":1,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"\"五个必由之路\"是哪一年提出的？","options":["2017年","2020年","2021年","2022年"],"answer":"D","analysis":"2022年3月，习近平总书记在参加十三届全国人大五次会议内蒙古代表团审议时首次提出\"五个必由之路\"。","difficulty":3,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"什么是党的根本性建设？","options":["思想建设","组织建设","政治建设","作风建设"],"answer":"C","analysis":"党的十九大提出，党的政治建设是党的根本性建设，决定党的建设方向和效果。要把党的政治建设摆在首位。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"中国共产党的最大危险是什么？","options":["腐败问题","脱离群众","官僚主义","形式主义"],"answer":"B","analysis":"党章指出，我们党的最大政治优势是密切联系群众，党执政后的最大危险是脱离群众。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"党的哪次会议确立了习近平新时代中国特色社会主义思想为党的指导思想？","options":["党的十八大","党的十八届六中全会","党的十九大","党的十九届六中全会"],"answer":"C","analysis":"2017年10月召开的党的十九大，将习近平新时代中国特色社会主义思想确立为党的指导思想并写入党章。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"以下哪项是党员的纪律处分？","options":["诫勉谈话","通报批评","留党察看","停职检查"],"answer":"C","analysis":"党章规定的纪律处分有五种：警告、严重警告、撤销党内职务、留党察看、开除党籍。诫勉谈话、通报批评和停职检查不属于纪律处分种类。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"申请入党的人，要填写入党志愿书，要有几名正式党员作介绍人？","options":["一名","两名","三名","不需要"],"answer":"B","analysis":"党章规定，申请入党的人，要填写入党志愿书，要有两名正式党员作介绍人。","difficulty":1,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"预备党员预备期满，需要继续考察和教育的，可以延长预备期，但最长不能超过多长时间？","options":["三个月","六个月","一年","两年"],"answer":"C","analysis":"党章规定，预备党员预备期满，需要继续考察和教育的，可以延长预备期，但不能超过一年。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"中华人民共和国的国旗五星红旗，大五角星代表什么？","options":["工人阶级","中国共产党","全国人民","各民主党派"],"answer":"B","analysis":"国旗中的大五角星代表中国共产党，四颗小五角星代表工人阶级、农民阶级、城市小资产阶级和民族资产阶级。","difficulty":1,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"全面深化改革的总目标是什么？","options":["全面建成小康社会","完善和发展中国特色社会主义制度，推进国家治理体系和治理能力现代化","实现中华民族伟大复兴","建设社会主义现代化国家"],"answer":"B","analysis":"党的十八届三中全会提出，全面深化改革的总目标是完善和发展中国特色社会主义制度，推进国家治理体系和治理能力现代化。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"\"三严三实\"中的\"三实\"不包括什么？","options":["谋事要实","创业要实","做人要实","工作要实"],"answer":"D","analysis":"\"三严三实\"：严以修身、严以用权、严以律己；谋事要实、创业要实、做人要实。\"工作要实\"不在其中。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"抗美援朝战争是哪一年开始的？","options":["1949年","1950年","1951年","1952年"],"answer":"B","analysis":"1950年10月，中国人民志愿军赴朝作战，开始了伟大的抗美援朝战争。1953年7月签订《朝鲜停战协定》。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"中国共产党独立领导革命战争、创建人民军队的开端是什么？","options":["南昌起义","秋收起义","广州起义","百色起义"],"answer":"A","analysis":"1927年8月1日南昌起义，打响了武装反抗国民党反动派的第一枪，标志着中国共产党独立领导革命战争、创建人民军队和武装夺取政权的开始。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"中国共产党的执政理念是什么？","options":["立党为公、执政为民","为人民服务","以人民为中心","全心全意为人民服务"],"answer":"A","analysis":"立党为公、执政为民是中国共产党的执政理念。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"\"一国两制\"方针最初是为解决什么问题而提出的？","options":["香港问题","澳门问题","台湾问题","西藏问题"],"answer":"C","analysis":"\"一国两制\"方针是邓小平为解决台湾问题、实现祖国和平统一而提出的伟大构想，后来首先成功运用于解决香港和澳门问题。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"什么是中国特色社会主义的本质要求和重要保障？","options":["全面深化改革","全面依法治国","全面从严治党","全面建成小康社会"],"answer":"B","analysis":"党的十九大提出，全面依法治国是中国特色社会主义的本质要求和重要保障。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"党的基层组织是党在社会基层组织中的战斗堡垒，是党的全部工作和什么的基础？","options":["生命力","创造力","战斗力","凝聚力"],"answer":"C","analysis":"党章规定，党的基层组织是党在社会基层组织中的战斗堡垒，是党的全部工作和战斗力的基础。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"党员在什么情况下被认为是自行脱党？","options":["不参加党的组织生活","不交纳党费","不做党分配的工作","没有正当理由，连续六个月不参加党的组织生活，或不交纳党费，或不做党所分配的工作"],"answer":"D","analysis":"党章规定，党员如果没有正当理由，连续六个月不参加党的组织生活，或不交纳党费，或不做党所分配的工作，就被认为是自行脱党。支部大会应当决定把这样的党员除名，并报上级党组织批准。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"\"两学一做\"学习教育中的\"两学\"指什么？","options":["学党章党规、学系列讲话","学理论、学实践","学党史、学国史","学法律、学政策"],"answer":"A","analysis":"\"两学一做\"：学党章党规、学系列讲话，做合格党员。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"中国共产党的性质是什么？","options":["中国工人阶级的先锋队","中国人民和中华民族的先锋队","中国特色社会主义事业的领导核心","中国工人阶级的先锋队，同时是中国人民和中华民族的先锋队，是中国特色社会主义事业的领导核心"],"answer":"D","analysis":"党章规定：中国共产党是中国工人阶级的先锋队，同时是中国人民和中华民族的先锋队，是中国特色社会主义事业的领导核心，代表中国先进生产力的发展要求，代表中国先进文化的前进方向，代表中国最广大人民的根本利益。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"中国共产党的纪律中最首要、最核心的是什么纪律？","options":["组织纪律","政治纪律","廉洁纪律","工作纪律"],"answer":"B","analysis":"政治纪律是党最首要、最核心的纪律，是各级党组织和全体党员在政治方向、政治立场、政治言论、政治行为方面必须遵守的规矩。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"\"四个自信\"不包括以下哪一项？","options":["道路自信","理论自信","制度自信","经济自信"],"answer":"D","analysis":"\"四个自信\"是指中国特色社会主义道路自信、理论自信、制度自信、文化自信。\"经济自信\"不在其中。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"入党介绍人的主要职责是什么？","options":["只是介绍入党","负责培养教育","认真了解申请人的情况，向其解释党的纲领和章程，向党组织作出负责的报告","只是推荐"],"answer":"C","analysis":"入党介绍人要认真了解申请人的思想、品质、经历和工作表现，向他解释党的纲领和党的章程，说明党员的条件、义务和权利，并向党组织作出负责的报告。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"\"五位一体\"总体布局是指什么？","options":["经济建设、政治建设、文化建设、社会建设、生态文明建设","工业、农业、国防、科技、教育","东部、西部、中部、东北、沿海","党的领导、人民当家作主、依法治国、以德治国、从严治党"],"answer":"A","analysis":"\"五位一体\"总体布局是指经济建设、政治建设、文化建设、社会建设、生态文明建设五位一体，全面推进。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"以下哪项不属于党的六大纪律？","options":["政治纪律、组织纪律","廉洁纪律、群众纪律","工作纪律、生活纪律","经济纪律、保密纪律"],"answer":"D","analysis":"党的六大纪律包括：政治纪律、组织纪律、廉洁纪律、群众纪律、工作纪律、生活纪律。经济纪律和保密纪律不属于六大纪律的独立分类。","difficulty":3,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"入党积极分子应该怎么写思想汇报？","options":["只需口述即可","应向党组织定期提交书面思想汇报","只需年终总结即可","不需要提交"],"answer":"B","analysis":"入党积极分子应定期向党组织提交书面思想汇报，一般每季度至少一次，如实汇报自己的思想、学习、工作和生活情况。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"中国共产党的象征和标志是什么？","options":["党徽","党旗","党徽和党旗","党章"],"answer":"C","analysis":"党章规定，中国共产党的党徽党旗是中国共产党的象征和标志。","difficulty":1,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"党的十九大提出的\"两步走\"战略安排，到本世纪中叶的目标是什么？","options":["全面建成小康社会","基本实现社会主义现代化","把我国建成富强民主文明和谐美丽的社会主义现代化强国","实现中华民族的伟大复兴"],"answer":"C","analysis":"党的十九大提出：第一个阶段，从2020年到2035年，基本实现社会主义现代化；第二个阶段，从2035年到本世纪中叶，把我国建成富强民主文明和谐美丽的社会主义现代化强国。","difficulty":2,"source":"入党积极分子真题"},
+  {"question_type":"single","content":"新发展理念的核心内容是什么？","options":["创新、协调、绿色、开放、共享","改革、发展、稳定、和谐、共赢","科技、教育、人才、创新、发展","质量、效率、动力、公平、可持续"],"answer":"A","analysis":"新发展理念即创新、协调、绿色、开放、共享的发展理念，是习近平新时代中国特色社会主义思想的重要内容。","difficulty":2,"source":"入党积极分子真题"}
+];
+
+// ============================================================
+// localStorage Helpers
+// ============================================================
+function lsGet(key, fallback) {
+    try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+    catch { return fallback; }
+}
+function lsSet(key, val) {
+    localStorage.setItem(key, JSON.stringify(val));
+}
+
+function nextDataId(items) {
+    var id = Date.now();
+    for (var i = 0; i < items.length; i++) if (Number.isSafeInteger(items[i].id)) id = Math.max(id, items[i].id + 1);
+    return id;
+}
+
+// Deleted questions must not remain accessible through saved sessions or wrongs.
+function purgeQuestionProgress(ids, all) {
+    var removed = new Set(ids);
+    lsSet('quiz_wrong', all ? [] : lsGet('quiz_wrong', []).filter(function(w) { return !removed.has(w.question_id); }));
+    for (var key of ['quiz_tried', 'wrong_mastered', 'quiz_favorites']) lsSet(key, all ? [] : lsGet(key, []).filter(function(id) { return !removed.has(id); }));
+    for (var key of Object.keys(localStorage)) {
+        if (!/^quiz_saved_/.test(key)) continue;
+        var saved = lsGet(key, null);
+        if (all || (saved && Array.isArray(saved.questions) && saved.questions.some(function(q) { return removed.has(q.id); }))) localStorage.removeItem(key);
+    }
+    if (quizState && quizState.active) {
+        var current = quizState.questions[quizState.currentIndex];
+        var oldIndex = quizState.currentIndex;
+        quizState.questions = quizState.questions.filter(function(q) {
+            if (!all && !removed.has(q.id)) return true;
+            if (quizState.submitted[q.id]) {
+                if (quizState.results[q.id] && quizState.results[q.id].correct) quizState.correctCount--;
+                else quizState.wrongCount--;
+            }
+            delete quizState.answers[q.id]; delete quizState.submitted[q.id]; delete quizState.results[q.id];
+            return false;
+        });
+        if (!quizState.questions.length) resetQuiz();
+        else {
+            var retainedIndex = quizState.questions.indexOf(current);
+            quizState.currentIndex = retainedIndex >= 0 ? retainedIndex : Math.min(oldIndex, quizState.questions.length - 1);
+            renderCurrentQuestion();
+        }
+    }
+}
+
+// ============================================================
+// AI Provider Defaults
+// ============================================================
+const AI_PROVIDERS = {
+    openai:   { base_url: 'https://api.openai.com/v1', model: 'gpt-3.5-turbo' },
+    kimi:     { base_url: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k' },
+    deepseek: { base_url: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+    qwen:     { base_url: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus' },
+    glm:      { base_url: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-flash' },
+    ollama:   { base_url: 'http://localhost:11434/v1', model: 'llama3' },
+    custom:   { base_url: '', model: '' }
+};
+
+const TYPE_LABELS = { single: '单选', multi: '多选', judge: '判断', fill: '填空', short: '简答' };
+const MODE_LABELS = { sequential: '顺序刷题', random: '随机刷题', exam: '模拟考试', wrong_only: '错题重做' };
+
+// ============================================================
+// Utilities
+// ============================================================
+function showToast(msg, type) {
+    type = type || 'success';
+    var bg = type === 'error' ? 'bg-danger' : type === 'warning' ? 'bg-warning' : 'bg-success';
+    var icon = type === 'error' ? '&#x2716;' : type === 'warning' ? '&#x26A0;' : '&#x2714;';
+    var id = 'toast-' + Date.now();
+    var html = '<div id="' + id + '" class="toast align-items-center text-white ' + bg + ' border-0" role="alert"><div class="d-flex"><div class="toast-body">' + icon + ' ' + escapeHtml(msg) + '</div><button class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div></div>';
+    document.getElementById('toastContainer').insertAdjacentHTML('beforeend', html);
+    var el = document.getElementById(id);
+    var toast = new bootstrap.Toast(el, { delay: 3000 });
+    toast.show();
+    el.addEventListener('hidden.bs.toast', function() { el.remove(); });
+}
+
+function showLoading(el) {
+    el.innerHTML = '<div class="loading-overlay"><div class="spinner-border spinner-border-sm text-primary"></div></div>';
+}
+
+function showError(el, msg) {
+    el.innerHTML = '<div class="alert alert-danger m-0">' + escapeHtml(msg) + '</div>';
+}
+
+function showEmpty(el, msg) {
+    var content = '<div class="empty-state"><div class="empty-icon">&#x1F4AD;</div><p>' + escapeHtml(msg) + '</p></div>';
+    if (el.tagName === 'TBODY') {
+        var columns = el.closest('table').querySelectorAll('thead th').length || 1;
+        el.innerHTML = '<tr><td colspan="' + columns + '">' + content + '</td></tr>';
+    } else {
+        el.innerHTML = content;
+    }
+}
+
+function confirmDialog(msg) {
+    return confirm(msg);
+}
+
+function difficultyStars(n) {
+    var s = ''; for (var i=0; i<5; i++) s += i < n ? '★' : '☆'; return s;
+}
+
+function getTypeBadge(type) {
+    var colors = { single: 'primary', multi: 'info', judge: 'warning', fill: 'success', short: 'secondary' };
+    return '<span class="badge bg-' + (colors[type] || 'primary') + ' badge-type">' + escapeHtml(TYPE_LABELS[type] || type) + '</span>';
+}
+
+function truncate(str, n) {
+    if (!str) return '';
+    n = n || 60;
+    return str.length > n ? str.substring(0, n) + '...' : str;
+}
+
+function escapeHtml(str) {
+    var div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function shuffleArray(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+}
+
+function parseAiQuestion(text, defaultType) {
+    var result = { content: '', options: [], answer: '', analysis: '', question_type: defaultType || 'single' };
+    if (!text) return result;
+    var lines = text.split('\n').map(function(s) { return s.trim(); }).filter(function(s) { return s; });
+    var section = '';
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+        var lc = line.toLowerCase();
+        if (lc.indexOf('题干') === 0 || lc.indexOf('题目') === 0) { section = 'content'; result.content = line.replace(/^(题干|题目)[：:]\s*/i, ''); continue; }
+        if (lc.indexOf('选项') === 0) { section = 'options'; var rest = line.replace(/^选项[：:]\s*/i, ''); if (rest) result.options.push(rest); continue; }
+        if (lc.indexOf('答案') === 0) { section = 'answer'; result.answer = line.replace(/^答案[：:]\s*/i, ''); continue; }
+        if (lc.indexOf('解析') === 0) { section = 'analysis'; result.analysis = line.replace(/^解析[：:]\s*/i, ''); continue; }
+        if (section === 'content') result.content += '\n' + line;
+        else if (section === 'options') result.options.push(line);
+        else if (section === 'answer') result.answer += '\n' + line;
+        else if (section === 'analysis') result.analysis += '\n' + line;
+    }
+    if (result.options.length) {
+        var joined = result.options.join('\n');
+        var numbered = joined.match(/(?:^|[\s\[])[A-Z][.．、:：)）]\s*[\s\S]*?(?=(?:[\s]+[A-Z][.．、:：)）])|$)/g);
+        if (numbered && numbered.length >= 2) result.options = numbered.map(function(v) { return QuizAIImport.cleanOption(v.trim().replace(/^\[/, '').replace(/\]$/, '')); });
+        else result.options = result.options.map(QuizAIImport.cleanOption);
+    }
+    return result;
+}
+
+// ============================================================
+// AI Chat (direct fetch to external API)
+// ============================================================
+async function aiChat(systemPrompt, userMessage, requestOptions) {
+    requestOptions = requestOptions || {};
+    var cfg = lsGet('quiz_ai_config', {});
+    if (!cfg.base_url) { if(requestOptions.strict) throw Error('请先在 AI 设置中配置模型和 API 密钥'); return 'AI服务未配置，请在AI设置中配置API密钥。'; }
+    var url = cfg.base_url.replace(/\/$/, '') + '/chat/completions';
+    var body = {
+        model: cfg.model || 'gpt-3.5-turbo',
+        messages: [
+            {role:'system', content:systemPrompt},
+            {role:'user', content:userMessage}
+        ],
+        temperature: requestOptions.temperature === undefined ? 0.7 : requestOptions.temperature,
+        max_tokens: requestOptions.max_tokens || 2048
+    };
+    try {
+        var res = await fetch(url, {
+            method: 'POST',
+            headers: {'Content-Type':'application/json', 'Authorization':'Bearer '+cfg.api_key},
+            body: JSON.stringify(body)
+        });
+        if (!res.ok) { if(requestOptions.strict) throw Error('AI服务错误 HTTP ' + res.status + '，请检查模型权限、额度及图片支持'); return 'AI服务错误 HTTP ' + res.status; }
+        var data = await res.json();
+        var choice = data.choices && data.choices[0];
+        if(requestOptions.strict && (!choice || !choice.message || typeof choice.message.content !== 'string')) throw Error('AI 没有返回有效文本');
+        if(requestOptions.strict && choice.finish_reason === 'length') throw Error('AI 输出被截断，请缩小资料范围或拆分文档后重试');
+        return choice.message.content;
+    } catch(e) {
+        if(requestOptions.strict) throw e;
+        return 'AI服务网络错误: ' + e.message;
+    }
+}
+
+// ============================================================
+// Tab Navigation
+// ============================================================
+var currentTab = 'dashboard';
+document.querySelectorAll('#mainTabs [data-tab]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        currentTab = this.dataset.tab;
+        switchTab(currentTab);
+    });
+});
+
+function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.tab-pane').forEach(function(p) { p.classList.remove('show', 'active'); });
+    document.getElementById('tab-' + tab).classList.add('show', 'active');
+    document.querySelectorAll('#mainTabs [data-tab]').forEach(function(b) { b.classList.remove('active'); });
+    var btn = document.querySelector('#mainTabs [data-tab="' + tab + '"]');
+    if (btn) btn.classList.add('active');
+
+    if (tab === 'dashboard') loadDashboard();
+    else if (tab === 'bank') loadQuestionBank();
+    else if (tab === 'import') loadImportTab();
+    else if (tab === 'quiz') {
+        loadQuizSetup();
+        if (quizState.active) refreshFavoriteButton();
+    }
+    else if (tab === 'favorites') loadFavorites();
+    else if (tab === 'wrong') loadWrongBook();
+    else if (tab === 'ai') switchAiSub('config');
+    else if (tab === 'stats') loadStats();
+}
+
+// ============================================================
+// Cached Data
+// ============================================================
+var categoriesCache = [];
+
+function refreshCategories() {
+    categoriesCache = lsGet('quiz_categories', []);
+}
+
+function populateCategorySelect(selId, includeAll) {
+    var sel = document.getElementById(selId);
+    if (!sel) return;
+    var previousValue = sel.value;
+    var html = '';
+    if (includeAll) html = '<option value="0">全部分类</option>';
+    else html = '<option value="">请选择分类</option>';
+    for (var i = 0; i < categoriesCache.length; i++) {
+        var c = categoriesCache[i];
+        html += '<option value="' + c.id + '">' + escapeHtml(c.name) + '</option>';
+    }
+    sel.innerHTML = html;
+    if (Array.from(sel.options).some(function(o) { return o.value === previousValue; })) sel.value = previousValue;
+}
+
+function findCategoryById(id) {
+    for (var i = 0; i < categoriesCache.length; i++) {
+        if (categoriesCache[i].id === id) return categoriesCache[i];
+    }
+    return null;
+}
+
+// ============================================================
+// Tab 1: Dashboard
+// ============================================================
+function loadDashboard() {
+    refreshCategories();
+    var questions = lsGet('quiz_questions', []);
+    var wrongs = lsGet('quiz_wrong', []);
+    var records = lsGet('quiz_records', []);
+    var categories = categoriesCache;
+
+    var totalQuestions = questions.length;
+    var wrongCount = wrongs.length;
+
+    document.getElementById('dashTotalQuestions').textContent = totalQuestions;
+    document.getElementById('dashWrongCount').textContent = wrongCount;
+    document.getElementById('dashCategories').textContent = categories.length;
+
+    // Compute overall accuracy from records
+    var totalCorrect = 0, totalAttempts = 0;
+    for (var i = 0; i < records.length; i++) {
+        totalCorrect += records[i].correct || 0;
+        totalAttempts += records[i].total || 0;
+    }
+    var avgAcc = totalAttempts > 0 ? Math.round(totalCorrect / totalAttempts * 100) : 0;
+    document.getElementById('dashAccuracy').textContent = totalAttempts > 0 ? avgAcc + '%' : '–';
+
+    // Category cards
+    var cardsDiv = document.getElementById('dashCategoryCards');
+    if (categories.length === 0) {
+        cardsDiv.innerHTML = '<div class="col-12"><div class="empty-state"><div class="empty-icon">&#x1F4C1;</div><p>暂无分类，请先导入题库</p></div></div>';
+        return;
+    }
+
+    // Compute per-category stats (robust — handles re-imported categories)
+    var catStats = {};
+    for (var i = 0; i < categories.length; i++) {
+        catStats[categories[i].id] = { count: 0, correct: 0, attempts: 0, accuracy: 0, tried: 0 };
+    }
+    // Count questions per category (auto-create entries for orphaned data)
+    for (var i = 0; i < questions.length; i++) {
+        var cid = questions[i].category_id;
+        if (!catStats[cid]) catStats[cid] = { count: 0, correct: 0, attempts: 0, accuracy: 0, tried: 0 };
+        catStats[cid].count++;
+    }
+    // Track attempted questions from quiz_tried
+    var triedArr = lsGet('quiz_tried', []);
+    var triedQids = {};
+    for (var i = 0; i < triedArr.length; i++) { triedQids[triedArr[i]] = true; }
+    // Include wrong questions
+    var wrongs = lsGet('quiz_wrong', []);
+    for (var i = 0; i < wrongs.length; i++) { triedQids[wrongs[i].question_id] = true; }
+    // Count tried + accuracy from tried/wrong per category
+    for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        var qCatId = q.category_id;
+        if (!catStats[qCatId]) catStats[qCatId] = { count: 0, correct: 0, attempts: 0, accuracy: 0, tried: 0 };
+        if (triedQids[q.id]) {
+            catStats[qCatId].tried++;
+            catStats[qCatId].attempts++;
+            // Check if this question is in wrong book — if NOT wrong, treat as correct
+            var isWrong = false;
+            for (var w = 0; w < wrongs.length; w++) {
+                if (wrongs[w].question_id === q.id) { isWrong = true; break; }
+            }
+            if (!isWrong) catStats[qCatId].correct++;
+        }
+    }
+    // Also merge data from quiz_records (cross-reference by category_id)
+    for (var i = 0; i < records.length; i++) {
+        var r = records[i];
+        if (r.category_id && r.total > 1) { // only use summary records (total>1), avoid per-question duplicates
+            if (!catStats[r.category_id]) catStats[r.category_id] = { count: 0, correct: 0, attempts: 0, accuracy: 0, tried: 0 };
+            catStats[r.category_id].correct += r.correct || 0;
+            catStats[r.category_id].attempts += r.total || 0;
+        }
+    }
+    // Calculate final accuracy
+    for (var k in catStats) {
+        if (catStats[k].attempts > 0) {
+            catStats[k].accuracy = Math.round(catStats[k].correct / catStats[k].attempts * 100);
+        }
+    }
+
+    var cardsHtml = '';
+    for (var i = 0; i < categories.length; i++) {
+        var cat = categories[i];
+        var info = catStats[cat.id] || { count: 0, accuracy: 0, tried: 0 };
+        var pct = info.count > 0 ? Math.round(info.tried / info.count * 100) : 0;
+        cardsHtml += '<div class="col-md-6 col-lg-4"><article class="card-category">' +
+            '<div class="book-heading"><span class="book-cover" aria-hidden="true">' + String(i+1).padStart(2,'0') + '</span><div>' +
+            '<div class="category-name">' + escapeHtml(cat.name) + '</div>' +
+            (cat.description ? '<div class="category-desc">' + escapeHtml(cat.description) + '</div>' : '') +
+            '</div></div><div class="bank-meta"><span>已刷 ' + info.tried + ' / ' + info.count + ' 题</span>' +
+            '<span>正确率 ' + (info.attempts ? info.accuracy + '%' : '–') + '</span></div>' +
+            '<div class="bank-footer"><div class="progress"><div class="progress-bar" style="width:' + pct + '%"></div></div>' +
+            '<span>' + pct + '%</span><button class="btn btn-sm btn-outline-primary" onclick="quickStartQuiz(' + cat.id + ')">开始刷题 →</button></div></article></div>';
+    }
+    cardsDiv.innerHTML = cardsHtml;
+}
+
+function quickStartQuiz(catId) {
+    switchTab('quiz');
+    document.getElementById('quizCategory').value = catId;
+    onQuizModeChange();
+}
+
+// ============================================================
+// Background theme settings
+// ============================================================
+function applyBgUrl() {
+    var url = document.getElementById('bgUrlInput').value.trim();
+    if (!url) { showToast('请输入图片URL', 'warning'); return; }
+    setCustomBg(url);
+}
+
+function applyBgFile(event) {
+    var file = event.target.files[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { showToast('图片不能超过5MB', 'warning'); return; }
+    var reader = new FileReader();
+    reader.onerror = function() { showToast('图片读取失败，请重新选择', 'error'); };
+    reader.onload = function(e) {
+        // Compress large images via canvas
+        var img = new Image();
+        img.onerror = function() { showToast('无法打开这张图片，请更换文件', 'error'); };
+        img.onload = function() {
+            var w = img.width, h = img.height;
+            var maxW = 1200;
+            if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+            var canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            var ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            var dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            setCustomBg(dataUrl);
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function setCustomBg(url) {
+    try { lsSet('quiz_bg', url); }
+    catch (e) { showToast('背景保存失败，请尝试更小的图片', 'error'); return; }
+    displayBackground(url);
+    showToast('背景已更新');
+}
+
+function displayBackground(url) {
+    document.body.style.setProperty('--bg-image', 'url(' + JSON.stringify(url) + ')');
+    document.body.classList.add('custom-bg');
+    document.getElementById('bgStatus').textContent = '已自定义';
+    document.getElementById('bgUrlInput').value = url.startsWith('data:') ? '' : url;
+}
+
+function previewBlur(value) {
+    var px = Number.isInteger(value) ? Math.max(0, Math.min(value, 20)) : 0;
+    document.body.style.setProperty('--bg-blur', px + 'px');
+    document.getElementById('bgBlur').value = px;
+    document.getElementById('bgBlurValue').textContent = px ? px + ' px' : '关闭';
+}
+
+function saveBlur(value) {
+    try { lsSet('quiz_bg_blur', value); }
+    catch (e) {
+        previewBlur(lsGet('quiz_bg_blur', 0));
+        showToast('虚化设置保存失败，请检查本机存储空间', 'error');
+    }
+}
+
+const transparencyDefaults = {nav: 40, card: 55};
+
+function previewTransparency(area, value) {
+    const percent = Number.isInteger(value) && value >= 0 && value <= 100
+        ? value : transparencyDefaults[area];
+    const slider = document.getElementById(area + 'Transparency');
+    slider.value = percent;
+    slider.setAttribute('aria-valuetext', percent + '%');
+    document.getElementById(slider.id + 'Value').textContent = percent + '%';
+    document.body.style.setProperty('--' + area + '-alpha', (100 - percent) / 100);
+}
+
+function initTransparency() {
+    // When content scrolls under the sticky navigation, soften only that overlap.
+    const nav = document.querySelector('.main-nav');
+    const updateNav = () => nav.classList.toggle('over-content', window.scrollY > 0);
+    window.addEventListener('scroll', updateNav, {passive:true});
+    updateNav();
+    for (const area of Object.keys(transparencyDefaults)) {
+        const key = 'quiz_' + area + '_transparency';
+        const slider = document.getElementById(area + 'Transparency');
+        const restore = () => previewTransparency(area, lsGet(key, transparencyDefaults[area]));
+        restore();
+        slider.oninput = () => previewTransparency(area, slider.valueAsNumber);
+        slider.onchange = () => {
+            try { lsSet(key, slider.valueAsNumber); }
+            catch (e) {
+                restore();
+                showToast('透明度保存失败，请检查本机存储空间', 'error');
+            }
+        };
+    }
+}
+
+function resetBg() {
+    document.body.classList.remove('custom-bg');
+    document.body.style.removeProperty('--bg-image');
+    localStorage.removeItem('quiz_bg');
+    localStorage.removeItem('quiz_bg_blur');
+    for (const area of Object.keys(transparencyDefaults)) {
+        localStorage.removeItem('quiz_' + area + '_transparency');
+        previewTransparency(area, transparencyDefaults[area]);
+    }
+    previewBlur(0);
+    document.getElementById('bgUrlInput').value = '';
+    document.getElementById('bgFileInput').value = '';
+    document.getElementById('bgStatus').textContent = '默认主题';
+    showToast('已恢复默认背景');
+}
+
+function loadBgSetting() {
+    initTransparency();
+    previewBlur(lsGet('quiz_bg_blur', 0));
+    var saved = lsGet('quiz_bg', null);
+    if (saved) {
+        displayBackground(saved);
+    } else {
+        document.getElementById('bgStatus').textContent = '默认主题';
+    }
+}
+
+// ============================================================
+// Tab 2: Question Bank
+// ============================================================
+var bankPage = 0;
+var BANK_PAGE_SIZE = 50;
+
+function loadQuestionBank(page) {
+    if (page === undefined) page = 0;
+    bankPage = page;
+    refreshCategories();
+    populateCategorySelect('bankFilterCat', true);
+
+    var catId = document.getElementById('bankFilterCat').value;
+    var type = document.getElementById('bankFilterType').value;
+    var search = document.getElementById('bankFilterSearch').value.trim().toLowerCase();
+
+    var questions = lsGet('quiz_questions', []);
+
+    // Build category map early (needed by search filter)
+    var catMap = {};
+    for (var i = 0; i < categoriesCache.length; i++) {
+        catMap[categoriesCache[i].id] = categoriesCache[i].name;
+    }
+
+    // Filter
+    var filtered = questions;
+    if (catId && parseInt(catId) !== 0) {
+        var cid = parseInt(catId);
+        filtered = filtered.filter(function(q) { return q.category_id === cid; });
+    }
+    if (type) {
+        filtered = filtered.filter(function(q) { return q.question_type === type; });
+    }
+    if (search) {
+        filtered = filtered.filter(function(q) {
+            // Search in content, source, analysis
+            if (q.content.toLowerCase().indexOf(search) !== -1) return true;
+            if ((q.source || '').toLowerCase().indexOf(search) !== -1) return true;
+            if ((q.analysis || '').toLowerCase().indexOf(search) !== -1) return true;
+            // Search in category name
+            var cname = catMap[q.category_id] || '';
+            if (cname.toLowerCase().indexOf(search) !== -1) return true;
+            // Search in options
+            var opts = q.options || [];
+            for (var oi = 0; oi < opts.length; oi++) {
+                if (String(opts[oi]).toLowerCase().indexOf(search) !== -1) return true;
+            }
+            return false;
+        });
+    }
+
+    var total = filtered.length;
+    var totalPages = Math.ceil(total / BANK_PAGE_SIZE) || 1;
+
+    var questionsEmpty = questions.length === 0;
+    document.getElementById('bankPaginationInfo').textContent =
+        (search ? '搜索"' + search + '" ' : '') +
+        '共 ' + total + ' 道题目' +
+        (totalPages > 1 ? '，第 ' + (page + 1) + '/' + totalPages + ' 页' : '');
+
+    var pagHtml = '';
+    if (totalPages > 1) {
+        pagHtml += '<button class="btn btn-outline-secondary btn-sm" onclick="loadQuestionBank(' + (page-1) + ')" ' + (page<=0?'disabled':'') + '>上一页</button>';
+        pagHtml += '<button class="btn btn-outline-secondary btn-sm" onclick="loadQuestionBank(' + (page+1) + ')" ' + (page>=totalPages-1?'disabled':'') + '>下一页</button>';
+    }
+    document.getElementById('bankPagination').innerHTML = pagHtml;
+
+    var tbody = document.getElementById('bankTableBody');
+
+    if (filtered.length === 0) {
+        if (questionsEmpty) {
+            showEmpty(tbody, '暂无题目，请先添加或导入题目');
+        } else if (search) {
+            showEmpty(tbody, '没有找到匹配 "<b>' + search + '</b>" 的题目<br><small class="text-muted">请尝试其他关键词，或清除搜索</small>');
+        } else {
+            showEmpty(tbody, '当前筛选条件没有匹配的题目');
+        }
+        return;
+    }
+
+    var pageQuestions = filtered.slice(page * BANK_PAGE_SIZE, (page + 1) * BANK_PAGE_SIZE);
+
+    var html = '';
+    for (var i = 0; i < pageQuestions.length; i++) {
+        var q = pageQuestions[i];
+        var catName = catMap[q.category_id] || '未知';
+        // Sanitize text for HTML
+        var safeContent = escapeHtml(q.content);
+        html += '<tr onclick="viewQuestionDetail(' + q.id + ')" class="clickable" style="cursor:pointer">' +
+            '<td>' + q.id + '</td>' +
+            '<td><span class="badge bg-secondary bg-opacity-10 text-secondary">' + escapeHtml(catName || '未知') + '</span></td>' +
+            '<td>' + getTypeBadge(q.question_type) + '</td>' +
+            '<td><span class="content-preview" title="' + safeContent + '">' + escapeHtml(truncate(q.content, 60)) + '</span></td>' +
+            '<td><span class="difficulty-stars">' + difficultyStars(q.difficulty) + '</span></td>' +
+            '<td style="white-space:nowrap" onclick="event.stopPropagation()">' +
+              '<button class="btn btn-sm btn-outline-primary me-1" onclick="viewQuestionDetail(' + q.id + ')" title="查看">&#x1F441;</button>' +
+              '<button class="btn btn-sm btn-outline-info me-1" onclick="editQuestion(' + q.id + ')" title="编辑">&#x270E;</button>' +
+              '<button class="btn btn-sm btn-outline-danger" onclick="deleteQuestion(' + q.id + ')" title="删除">&#x1F5D1;</button>' +
+            '</td></tr>';
+    }
+    tbody.innerHTML = html;
+}
+
+function viewQuestionDetail(qid) {
+    var questions = lsGet('quiz_questions', []);
+    var q = null;
+    for (var i = 0; i < questions.length; i++) {
+        if (questions[i].id === qid) { q = questions[i]; break; }
+    }
+    if (!q) { showToast('题目未找到', 'error'); return; }
+
+    refreshCategories();
+    var cat = findCategoryById(q.category_id);
+    var catName = cat ? cat.name : '未知';
+    var options = q.options || [];
+
+    var html = '<p><strong>ID:</strong> ' + q.id + ' &nbsp; <strong>分类:</strong> ' + escapeHtml(catName) + ' &nbsp; ' + getTypeBadge(q.question_type) + ' &nbsp; <span class="difficulty-stars">' + difficultyStars(q.difficulty) + '</span></p>';
+    html += '<div class="card bg-light p-3 mb-3"><strong>题目内容:</strong><br>' + escapeHtml(q.content) + '</div>';
+    if (options.length > 0) {
+        html += '<div class="card bg-light p-3 mb-3"><strong>选项:</strong><br>';
+        for (var i = 0; i < options.length; i++) html += escapeHtml(options[i]) + '<br>';
+        html += '</div>';
+    }
+    html += '<div class="card bg-light p-3 mb-3"><strong>正确答案:</strong> ' + escapeHtml(q.answer) + '</div>';
+    if (q.analysis) html += '<div class="card bg-light p-3 mb-3"><strong>解析:</strong><br>' + escapeHtml(q.analysis) + '</div>';
+    html += '<p class="small text-muted">来源: ' + escapeHtml(q.source || '-') + ' &nbsp; 创建: ' + escapeHtml(q.created_at || '-') + '</p>';
+
+    document.getElementById('questionDetailBody').innerHTML = html;
+    document.getElementById('detailEditBtn').onclick = function() { editQuestion(qid); };
+    document.getElementById('detailDeleteBtn').onclick = function() { bootstrap.Modal.getInstance(document.getElementById('questionDetailModal')).hide(); deleteQuestion(qid); };
+    safeModalShow('questionDetailModal');
+}
+
+function cleanupEmptyCategories() {
+    var questions = lsGet('quiz_questions', []);
+    var usedIds = {};
+    for (var i = 0; i < questions.length; i++) usedIds[questions[i].category_id] = true;
+    var cats = lsGet('quiz_categories', []);
+    var before = cats.length;
+    cats = cats.filter(function(c) { return usedIds[c.id]; });
+    if (cats.length < before) {
+        lsSet('quiz_categories', cats);
+        categoriesCache = cats;
+        return before - cats.length;
+    }
+    return 0;
+}
+
+function deleteQuestion(qid) {
+    if (!confirmDialog('确定要删除此题目吗？此操作不可撤销。')) return;
+    var questions = lsGet('quiz_questions', []);
+    questions = questions.filter(function(q) { return q.id !== qid; });
+    purgeQuestionProgress([qid], false);
+    lsSet('quiz_questions', questions);
+    var cleaned = cleanupEmptyCategories();
+    var msg = '题目已删除';
+    if (cleaned > 0) msg += '，已自动清理 ' + cleaned + ' 个空分类';
+    showToast(msg);
+    loadQuestionBank(bankPage);
+    if (currentTab === 'favorites') loadFavorites();
+    loadDashboard();
+}
+
+function clearCategoryQuestions() {
+    refreshCategories();
+    var catId = document.getElementById('bankFilterCat').value;
+    var cid = (catId && parseInt(catId) !== 0) ? parseInt(catId) : 0;
+    var catName = '全部';
+    if (cid !== 0) {
+        var cat = findCategoryById(cid);
+        catName = cat ? cat.name : 'ID=' + cid;
+    }
+
+    var questions = lsGet('quiz_questions', []);
+    var targetQuestions = cid === 0 ? questions : questions.filter(function(q) { return q.category_id === cid; });
+
+    if (targetQuestions.length === 0) { showToast('没有可删除的题目', 'warning'); return; }
+    if (!confirm('确定要删除「' + catName + '」分类下的 ' + targetQuestions.length + ' 道题目吗？\n\n此操作不可撤销！')) return;
+    if (!confirm('再次确认：删除 ' + targetQuestions.length + ' 道题目？')) return;
+
+    purgeQuestionProgress(targetQuestions.map(function(q) { return q.id; }), cid === 0);
+    if (cid === 0) {
+        // Delete ALL questions, all categories, all wrong, all records
+        lsSet('quiz_questions', []);
+        lsSet('quiz_categories', []);
+        lsSet('quiz_wrong', []);
+        lsSet('quiz_records', []);
+        lsSet('quiz_tried', []);
+        showToast('已清空全部题库（' + targetQuestions.length + ' 道题目）');
+    } else {
+        var remaining = questions.filter(function(q) { return q.category_id !== cid; });
+        lsSet('quiz_questions', remaining);
+        // Delete the category itself
+        lsSet('quiz_categories', categoriesCache.filter(function(c) { return c.id !== cid; }));
+        // Also remove wrong questions belonging to deleted questions
+        var deletedIds = {};
+        for (var i = 0; i < targetQuestions.length; i++) deletedIds[targetQuestions[i].id] = true;
+        var wrongs = lsGet('quiz_wrong', []);
+        wrongs = wrongs.filter(function(w) { return !deletedIds[w.question_id]; });
+        lsSet('quiz_wrong', wrongs);
+        showToast('已删除「' + catName + '」分类及 ' + targetQuestions.length + ' 道题目');
+        cleanupEmptyCategories();
+    }
+    document.getElementById('bankBulkInfo').textContent = '';
+    loadQuestionBank(0);
+    loadDashboard();
+}
+
+function clearAllQuestions() {
+    var questions = lsGet('quiz_questions', []);
+    if (questions.length === 0) { showToast('题库已为空', 'warning'); return; }
+    if (!confirm('确定要删除全部 ' + questions.length + ' 道题目、所有分类、收藏、错题和刷题记录吗？\n\n此操作不可撤销！')) return;
+    if (!confirm('再次确认：彻底清空全部数据？')) return;
+
+    purgeQuestionProgress(questions.map(function(q) { return q.id; }), true);
+    lsSet('quiz_questions', []);
+    lsSet('quiz_categories', []);
+    lsSet('quiz_wrong', []);
+    lsSet('quiz_records', []);
+    lsSet('quiz_tried', []);
+    showToast('已清空全部数据（' + questions.length + ' 道题目）');
+    document.getElementById('bankBulkInfo').textContent = '';
+    loadQuestionBank(0);
+    loadDashboard();
+}
+
+function openQuestionModal() {
+    document.getElementById('qeId').value = '';
+    document.getElementById('questionEditTitle').textContent = '添加题目';
+    document.getElementById('qeContent').value = '';
+    document.getElementById('qeOptions').value = '';
+    document.getElementById('qeAnswer').value = '';
+    document.getElementById('qeAnalysis').value = '';
+    document.getElementById('qeSource').value = '';
+    document.getElementById('qeType').value = 'single';
+    document.getElementById('qeDifficulty').value = '3';
+    refreshCategories();
+    populateCategorySelect('qeCategory', false);
+    onQeTypeChange();
+    safeModalShow('questionEditModal');
+}
+
+function editQuestion(qid) {
+    var questions = lsGet('quiz_questions', []);
+    var q = null;
+    for (var i = 0; i < questions.length; i++) {
+        if (questions[i].id === qid) { q = questions[i]; break; }
+    }
+    if (!q) { showToast('题目未找到', 'error'); return; }
+
+    document.getElementById('qeId').value = q.id;
+    document.getElementById('questionEditTitle').textContent = '编辑题目';
+    document.getElementById('qeContent').value = q.content;
+    var opts = q.options || [];
+    document.getElementById('qeOptions').value = Array.isArray(opts) ? opts.join('\n') : '';
+    document.getElementById('qeAnswer').value = q.answer;
+    document.getElementById('qeAnalysis').value = q.analysis || '';
+    document.getElementById('qeSource').value = q.source || '';
+    document.getElementById('qeType').value = q.question_type || 'single';
+    document.getElementById('qeDifficulty').value = q.difficulty || 1;
+    refreshCategories();
+    populateCategorySelect('qeCategory', false);
+    document.getElementById('qeCategory').value = q.category_id;
+    onQeTypeChange();
+    safeModalShow('questionEditModal');
+}
+
+function onQeTypeChange() {
+    var type = document.getElementById('qeType').value;
+    var optsGroup = document.getElementById('qeOptionsGroup');
+    if (type === 'fill' || type === 'short') {
+        optsGroup.style.display = 'none';
+        document.getElementById('qeOptions').value = '';
+    } else {
+        optsGroup.style.display = 'block';
+    }
+}
+
+function saveQuestion() {
+    var idVal = document.getElementById('qeId').value;
+    var categoryId = parseInt(document.getElementById('qeCategory').value) || 0;
+    var questionType = document.getElementById('qeType').value;
+    var content = document.getElementById('qeContent').value.trim();
+    var answer = document.getElementById('qeAnswer').value.trim();
+    var analysis = document.getElementById('qeAnalysis').value.trim();
+    var difficulty = parseInt(document.getElementById('qeDifficulty').value) || 1;
+    var source = document.getElementById('qeSource').value.trim() || 'manual';
+
+    if (!content) { showToast('题目内容不能为空', 'error'); return; }
+    if (!answer) { showToast('正确答案不能为空', 'error'); return; }
+    if (categoryId === 0) { showToast('请选择分类', 'error'); return; }
+
+    var options = [];
+    if (questionType !== 'fill' && questionType !== 'short') {
+        var optsText = document.getElementById('qeOptions').value.trim();
+        if (optsText) {
+            options = optsText.split('\n').map(function(s) { return s.trim(); }).filter(function(s) { return s; });
+        }
+    }
+
+    var questions = lsGet('quiz_questions', []);
+    if (idVal) {
+        // Edit existing
+        var eid = parseInt(idVal);
+        for (var i = 0; i < questions.length; i++) {
+            if (questions[i].id === eid) {
+                questions[i].category_id = categoryId;
+                questions[i].question_type = questionType;
+                questions[i].content = content;
+                questions[i].options = options;
+                questions[i].answer = answer;
+                questions[i].analysis = analysis;
+                questions[i].difficulty = difficulty;
+                questions[i].source = source;
+                break;
+            }
+        }
+        lsSet('quiz_questions', questions);
+        showToast('题目已更新');
+    } else {
+        // Add new
+        var newQ = {
+            id: nextDataId(questions),
+            category_id: categoryId,
+            question_type: questionType,
+            content: content,
+            options: options,
+            answer: answer,
+            analysis: analysis,
+            difficulty: difficulty,
+            source: source,
+            created_at: new Date().toISOString()
+        };
+        questions.push(newQ);
+        lsSet('quiz_questions', questions);
+        showToast('题目已添加');
+    }
+    bootstrap.Modal.getInstance(document.getElementById('questionEditModal')).hide();
+    loadQuestionBank(bankPage);
+    if (currentTab === 'favorites') loadFavorites();
+}
+
+// ============================================================
+// Tab 3: Import
+// ============================================================
+var importQuestions = [];
+
+// Normalize JSON field names from various formats
+function normalizeQuestion(item) {
+    if (!item || typeof item !== 'object') return { content: '', options: [], answer: '', question_type: 'single', difficulty: 1, analysis: '', source: '' };
+
+    // Lowercase all keys for case-insensitive matching
+    var raw = {};
+    var keys = Object.keys(item);
+    for (var i = 0; i < keys.length; i++) { raw[keys[i].toLowerCase()] = item[keys[i]]; }
+
+    // Helper: try each candidate key, return first non-empty match
+    function pick(/* candidate keys... */) {
+        for (var i = 0; i < arguments.length; i++) {
+            var v = raw[arguments[i].toLowerCase()];
+            if (v !== undefined && v !== null && v !== '') return v;
+        }
+        return undefined;
+    }
+
+    // ── Type ──
+    var t = String(pick('question_type','questiontype','qtype','type','题型','类别') || '').toLowerCase();
+    var qtype = 'single';
+    if (t === 'multi' || t === 'multiple' || t === 'multiple_choice' || t === 'checkbox' ||
+        t === '多选' || t === '多选题' || t === '多选题') qtype = 'multi';
+    else if (t === 'judge' || t === 'judgment' || t === '判断' || t === '判断题' || t === 'tf') qtype = 'judge';
+    else if (t === 'fill' || t === '填空' || t === '填空题' || t === 'blank') qtype = 'fill';
+    else if (t === 'short' || t === 'essay' || t === '简答' || t === '简答题' || t === '问答') qtype = 'short';
+    else if (t === 'code' || t === '编程' || t === '程序设计') qtype = 'short';
+
+    // ── Content / Stem ──
+    var content = pick('content','stem','question','title','题干','题目','text','problem','description','描述','试题','试题内容','题目内容','question_text','题干内容');
+
+    // ── Options / Choices ──
+    var options = pick('options','choices','选项','answers_list','alternatives','items','selection','selections','答案选项','choices_list');
+    if (!Array.isArray(options)) {
+        if (typeof options === 'string') {
+            try {
+                var parsed = JSON.parse(options);
+                if (Array.isArray(parsed)) options = parsed;
+            } catch(e) {}
+        }
+    }
+    if (!Array.isArray(options)) {
+        // Check for A/B/C/D keys in the object
+        var abcdOpts = [];
+        for (var ab = 0; ab < 26; ab++) {
+            var letter = String.fromCharCode(65 + ab);
+            var val = raw[letter.toLowerCase()] || raw[letter];
+            if (val !== undefined && val !== null) abcdOpts.push(String(val));
+            else break;
+        }
+        if (abcdOpts.length >= 2) options = abcdOpts;
+    }
+    if (!Array.isArray(options)) options = [];
+
+    // ── Answer ──
+    var answer = pick('answer','correct','correct_answer','key','答案','right','truth','正确答案','参考答​案','answer_text','correctanswer');
+    if (answer === true) answer = '对';
+    if (answer === false) answer = '错';
+    answer = String(answer || '');
+
+    // ── Analysis ──
+    var analysis = pick('analysis','explanation','解析','comment','note','detail','explain','解答','解析内容','题目解析');
+    analysis = String(analysis || '');
+
+    // ── Difficulty ──
+    var diff = parseInt(pick('difficulty','level','难度','diff','stars','difficult')) || 1;
+    if (diff < 1) diff = 1; if (diff > 5) diff = 5;
+
+    // ── Source ──
+    var src = pick('source','origin','来源','出处');
+    src = String(src || '');
+
+    // ── Fallback: if content still empty, try ANY string-valued field ──
+    if (!content) {
+        for (var j = 0; j < keys.length; j++) {
+            var v = item[keys[j]];
+            if (typeof v === 'string' && v.length > 5) { content = v; break; }
+        }
+    }
+
+    // ── Auto-detect: if options is non-empty and no type set, it's likely single/multi ──
+    if (options.length >= 2 && qtype === 'single') {
+        // Could be multi — check answer format (e.g. "AB" or "A,B" suggests multi)
+        if (answer.length >= 2 && /^[a-dA-D,，]+$/.test(answer)) qtype = 'multi';
+    }
+    if (options.length === 0 && (qtype === 'single' || qtype === 'multi')) {
+        // Single/multi without options — treat as fill/short
+        qtype = /^(对|错|正确|错误|true|false)$/i.test(answer) ? 'judge' : 'fill';
+    }
+
+    return {
+        question_type: qtype,
+        content: content || '',
+        options: options,
+        answer: answer,
+        analysis: analysis,
+        difficulty: diff,
+        source: src
+    };
+}
+
+function loadImportTab() {
+    refreshCategories();
+    populateCategorySelect('importCatSelect', false);
+}
+
+function handleImportFile(event) {
+    var file = event.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            var data = JSON.parse(e.target.result);
+            if (!Array.isArray(data)) {
+                if (data.questions && Array.isArray(data.questions)) data = data.questions;
+                else throw new Error('JSON 格式不正确，需要题目数组');
+            }
+            importQuestions = data;
+            document.getElementById('importPreviewCount').textContent = data.length;
+            document.getElementById('importBtn').disabled = data.length === 0;
+            renderImportPreview(data);
+        } catch(err) {
+            showToast('文件解析失败: ' + err.message, 'error');
+            importQuestions = [];
+            document.getElementById('importPreviewCount').textContent = '0';
+            document.getElementById('importBtn').disabled = true;
+            document.getElementById('importPreview').innerHTML = '<div class="alert alert-danger">解析失败: ' + escapeHtml(err.message) + '</div>';
+        }
+    };
+    reader.readAsText(file);
+}
+
+function renderImportPreview(questions) {
+    var preview = document.getElementById('importPreview');
+    if (questions.length === 0) {
+        preview.innerHTML = '<div class="empty-state"><div class="empty-icon">&#x1F4C4;</div><p>无题目数据</p></div>';
+        return;
+    }
+
+    // Show field mapping diagnostics for first question
+    var first = normalizeQuestion(questions[0]);
+    var keysFound = Object.keys(questions[0]).slice(0, 10).join(', ');
+    var diagHtml = '<div class="alert alert-info py-1 mb-2 small">' +
+        '<strong>检测到字段:</strong> ' + escapeHtml(keysFound || '(无)') + '<br>' +
+        '<strong>映射结果:</strong> 题型=' + escapeHtml(first.question_type) +
+        ' | 题干=' + (first.content ? escapeHtml(truncate(first.content, 30)) : '<span class=text-danger>未找到!</span>') +
+        ' | 选项数=' + first.options.length +
+        ' | 答案=' + (first.answer ? escapeHtml(first.answer) : '<span class=text-danger>空</span>') + '</div>';
+    preview.innerHTML = diagHtml;
+
+    var html = '<div class="list-group list-group-flush">';
+    var limit = Math.min(questions.length, 50);
+    for (var i = 0; i < limit; i++) {
+        var q = normalizeQuestion(questions[i]);
+        html += '<div class="list-group-item py-2"><small><strong>#' + (i+1) + '</strong> ' + getTypeBadge(q.question_type) + ' ' + escapeHtml(truncate(q.content, 50)) + '</small></div>';
+    }
+    if (questions.length > 50) html += '<div class="list-group-item py-2 text-center text-muted small">... 还有 ' + (questions.length - 50) + ' 道题目</div>';
+    html += '</div>';
+    preview.innerHTML = html;
+}
+
+function doImport() {
+    if (importQuestions.length === 0) return;
+    var catId = parseInt(document.getElementById('importCatSelect').value) || 0;
+    var catName = document.getElementById('importCatNew').value.trim();
+    var source = document.getElementById('importSource').value.trim();
+
+    if (catId === 0 && !catName) {
+        showToast('请选择已有分类或输入新分类名称', 'error');
+        return;
+    }
+
+    document.getElementById('importBtn').disabled = true;
+    document.getElementById('importProgress').innerHTML = '<div class="spinner-border spinner-border-sm text-primary me-2"></div>正在导入...';
+
+    try {
+        // Determine category ID
+        var finalCatId = catId;
+        if (!finalCatId && catName) {
+            // Create new category
+            refreshCategories();
+            finalCatId = nextDataId(categoriesCache);
+            var newCat = { id: finalCatId, name: catName, description: '', created_at: new Date().toISOString() };
+            categoriesCache.push(newCat);
+            lsSet('quiz_categories', categoriesCache);
+        }
+
+        var questions = lsGet('quiz_questions', []);
+        var nextQuestionId = nextDataId(questions);
+        var imported = 0;
+        var failed = 0;
+        var now = new Date().toISOString();
+
+        for (var i = 0; i < importQuestions.length; i++) {
+            try {
+                var raw = importQuestions[i];
+                var q = normalizeQuestion(raw);
+                if (!q.content) { failed++; continue; }
+                questions.push({
+                    id: nextQuestionId++,
+                    category_id: finalCatId,
+                    question_type: q.question_type,
+                    content: q.content,
+                    options: q.options,
+                    answer: q.answer,
+                    analysis: q.analysis,
+                    difficulty: q.difficulty,
+                    source: source || q.source || 'import',
+                    created_at: now
+                });
+                imported++;
+            } catch(e) {
+                failed++;
+            }
+        }
+
+        lsSet('quiz_questions', questions);
+
+        document.getElementById('importProgress').innerHTML =
+            '<div class="alert alert-success py-1 mt-2">导入完成：成功 ' + imported + ' 道，失败 ' + failed + ' 道</div>';
+        showToast('成功导入 ' + imported + ' 道题目');
+        importQuestions = [];
+        document.getElementById('importFileInput').value = '';
+        document.getElementById('importPreviewCount').textContent = '0';
+        document.getElementById('importPreview').innerHTML = '<div class="empty-state"><div class="empty-icon">&#x1F4C4;</div><p>请先选择 .json 文件</p></div>';
+    } catch(e) {
+        showToast('导入失败: ' + e.message, 'error');
+        document.getElementById('importProgress').innerHTML = '<div class="alert alert-danger py-1 mt-2">导入失败: ' + escapeHtml(e.message) + '</div>';
+    }
+    document.getElementById('importBtn').disabled = false;
+}
+
+// ============================================================
+// Tab 4: Quiz
+// ============================================================
+var quizState = {
+    questions: [],
+    currentIndex: 0,
+    correctCount: 0,
+    wrongCount: 0,
+    answers: {},
+    results: {},
+    submitted: {},
+    mode: 'sequential',
+    categoryId: 0,
+    active: false
+};
+
+function loadQuizSetup() {
+    refreshCategories();
+    var selectedCategory = document.getElementById('quizCategory').value;
+    populateCategorySelect('quizCategory', true);
+    if (Array.from(document.getElementById('quizCategory').options).some(function(o) { return o.value === selectedCategory; })) document.getElementById('quizCategory').value = selectedCategory;
+    showResumeBanner();
+    onQuizModeChange();
+}
+
+var quizTimerInterval = null;
+
+function updateTypeTotal() {
+    var sum = 0;
+    document.querySelectorAll('.type-count').forEach(function(el) { sum += parseInt(el.value) || 0; });
+    document.getElementById('typeTotalInfo').textContent = '总计 ' + sum + ' 题';
+}
+
+function getTypeCountInputs() {
+    return {
+        single: {el:document.getElementById('typeSingleCount'), availId:'availSingle'},
+        multi:  {el:document.getElementById('typeMultiCount'),  availId:'availMulti'},
+        judge:  {el:document.getElementById('typeJudgeCount'),  availId:'availJudge'},
+        fill:   {el:document.getElementById('typeFillCount'),   availId:'availFill'},
+        short:  {el:document.getElementById('typeShortCount'),  availId:'availShort'}
+    };
+}
+
+function refreshTypeAvail() {
+    // Count questions by type from the current category filter
+    var questions = lsGet('quiz_questions', []);
+    var catId = parseInt(document.getElementById('quizCategory').value) || 0;
+    if (catId !== 0) questions = questions.filter(function(q) { return q.category_id === catId; });
+    var counts = {single:0,multi:0,judge:0,fill:0,short:0};
+    for (var i=0;i<questions.length;i++) { var t=questions[i].question_type||'single'; if(counts[t]!==undefined) counts[t]++; }
+
+    var mode = document.getElementById('quizMode').value;
+    if (mode === 'wrong_only') {
+        var w = lsGet('quiz_wrong', []);
+        var wids = {};
+        for (var i=0;i<w.length;i++) wids[w[i].question_id]=true;
+        // Re-count only wrong questions
+        counts = {single:0,multi:0,judge:0,fill:0,short:0};
+        for (var i=0;i<questions.length;i++) {
+            var q = questions[i];
+            if (wids[q.id]) { var t2=q.question_type||'single'; if(counts[t2]!==undefined) counts[t2]++; }
+        }
+        // Further filter by unmastered
+        if (document.getElementById('quizWrongSub').value === 'unmastered') {
+            var mastered = lsGet('wrong_mastered', []);
+            var mset = {};
+            for (var i=0;i<mastered.length;i++) mset[mastered[i]]=true;
+            counts = {single:0,multi:0,judge:0,fill:0,short:0};
+            for (var i=0;i<questions.length;i++) {
+                var q2=questions[i];
+                if (wids[q2.id] && !mset[q2.id]) { var t3=q2.question_type||'single'; if(counts[t3]!==undefined) counts[t3]++; }
+            }
+        }
+    }
+
+    var inputs = getTypeCountInputs();
+    for (var k in inputs) {
+        var info = inputs[k];
+        info.el.max = counts[k];
+        // Keep the user's requested count separate from the current bank's limit.
+        if (info.el.dataset.requested === undefined) {
+            info.el.dataset.requested = info.el.defaultValue;
+            info.el.addEventListener('input', function() { this.dataset.requested = this.value; });
+        }
+        var v = parseInt(info.el.dataset.requested) || 0;
+        info.el.value = Math.min(Math.max(0, v), counts[k]);
+        document.getElementById(info.availId).textContent = '(共' + counts[k] + '题)';
+    }
+    updateTypeTotal();
+}
+
+function onQuizModeChange() {
+    var mode = document.getElementById('quizMode').value;
+    // Show/hide mode extras
+    document.getElementById('examExtra').style.display = (mode === 'exam') ? 'flex' : 'none';
+    document.getElementById('wrongExtra').style.display = (mode === 'wrong_only') ? 'flex' : 'none';
+    // Hide single-type filter since per-type counts replace it
+    document.getElementById('quizTypeFilterCol').style.display = 'none';
+    // Update button text
+    var btnLabels = {sequential:'开始顺序刷题', random:'开始随机刷题', exam:'开始模拟考试', wrong_only:'开始错题重做'};
+    document.getElementById('startBtn').textContent = btnLabels[mode] || '开始刷题';
+
+    refreshTypeAvail();
+    showResumeBanner();
+}
+
+function startQuizTimer() {
+    stopQuizTimer();
+    if (!quizState.timeLimit || quizState.timeLimit <= 0) return;
+    if (!quizState.deadline) quizState.deadline = Date.now() + (Number.isFinite(quizState.timeLeft) ? quizState.timeLeft : quizState.timeLimit * 60) * 1000;
+    quizState.timeLeft = Math.max(0, Math.ceil((quizState.deadline - Date.now()) / 1000));
+    if (quizState.timeLeft === 0) { finishQuiz(); return; }
+    var timerEl = document.getElementById('quizTimer');
+    timerEl.style.display = 'inline';
+    updateTimerDisplay();
+    clearInterval(quizTimerInterval);
+    quizTimerInterval = setInterval(function() {
+        quizState.timeLeft = Math.max(0, Math.ceil((quizState.deadline - Date.now()) / 1000));
+        updateTimerDisplay();
+        if (quizState.timeLeft <= 0) {
+            clearInterval(quizTimerInterval);
+            quizTimerInterval = null;
+            showToast('考试时间到！', 'warning');
+            finishQuiz();
+        }
+    }, 1000);
+}
+
+function updateTimerDisplay() {
+    var mins = Math.floor(quizState.timeLeft / 60);
+    var secs = quizState.timeLeft % 60;
+    document.getElementById('quizTimer').textContent = '剩余 ' + mins + ':' + (secs < 10 ? '0' : '') + secs;
+    if (quizState.timeLeft < 300) {
+        document.getElementById('quizTimer').style.color = '#DC2626';
+    } else if (quizState.timeLeft < 600) {
+        document.getElementById('quizTimer').style.color = '#D97706';
+    } else {
+        document.getElementById('quizTimer').style.color = '';
+    }
+}
+
+function stopQuizTimer() {
+    clearInterval(quizTimerInterval);
+    quizTimerInterval = null;
+    document.getElementById('quizTimer').style.display = 'none';
+}
+
+function checkAnswerLocal(question, userAnswer) {
+    var correct = String(question.answer || '').trim();
+    var user = String(userAnswer || '').trim();
+
+    if (question.question_type === 'single') {
+        return correct.toUpperCase() === user.toUpperCase();
+    }
+    if (question.question_type === 'multi') {
+        // Sort both for multi-choice
+        var letters = function(value) { return Array.from(new Set(value.toUpperCase().replace(/[\s,，、]/g, '').split(''))).sort().join(''); };
+        var correctSorted = letters(correct);
+        var userSorted = letters(user);
+        return correctSorted === userSorted;
+    }
+    if (question.question_type === 'judge') {
+        var aliases = {'正确':'对','错误':'错','是':'对','否':'错','true':'对','false':'错','t':'对','f':'错','yes':'对','no':'错','√':'对','×':'错'};
+        return (aliases[correct.toLowerCase()] || correct) === (aliases[user.toLowerCase()] || user);
+    }
+    // For fill and short - compare text
+    return correct.toLowerCase() === user.toLowerCase();
+}
+
+function addToWrongBook(question, userAnswer) {
+    lsSet('wrong_mastered', lsGet('wrong_mastered', []).filter(function(id) { return id !== question.id; }));
+    var wrongs = lsGet('quiz_wrong', []);
+    var existing = null;
+    for (var i = 0; i < wrongs.length; i++) {
+        if (wrongs[i].question_id === question.id) { existing = wrongs[i]; break; }
+    }
+    if (existing) {
+        existing.wrong_count++;
+        existing.user_answer = userAnswer;
+        existing.reviewed = false;
+    } else {
+        var cat = findCategoryById(question.category_id);
+        wrongs.push({
+            id: nextDataId(wrongs),
+            question_id: question.id,
+            category_id: question.category_id,
+            category_name: cat ? cat.name : '未知',
+            question_type: question.question_type,
+            content: question.content,
+            options: question.options || [],
+            answer: question.answer,
+            analysis: question.analysis || '',
+            user_answer: userAnswer,
+            wrong_count: 1,
+            reviewed: false,
+            created_at: new Date().toISOString()
+        });
+    }
+    lsSet('quiz_wrong', wrongs);
+}
+
+function startQuiz() {
+    var mode = document.getElementById('quizMode').value;
+    var categoryId = parseInt(document.getElementById('quizCategory').value) || 0;
+    var timeLimit = (mode === 'exam') ? (parseInt(document.getElementById('quizTimeLimit').value) || 0) : 0;
+
+    document.getElementById('quizSetup').style.display = 'none';
+    document.getElementById('quizActive').style.display = 'block';
+    document.getElementById('quizQuestionArea').innerHTML =
+        '<div class="loading-overlay"><div class="spinner-border text-primary"></div><span class="ms-2">正在加载题目...</span></div>';
+
+    var allQuestions = lsGet('quiz_questions', []);
+
+    // Filter by category
+    if (categoryId !== 0) {
+        allQuestions = allQuestions.filter(function(q) { return q.category_id === categoryId; });
+    }
+
+    // ── ALL modes use per-type count picking ──
+    var typeCounts = {
+        single: parseInt(document.getElementById('typeSingleCount').value) || 0,
+        multi:  parseInt(document.getElementById('typeMultiCount').value)  || 0,
+        judge:  parseInt(document.getElementById('typeJudgeCount').value)  || 0,
+        fill:   parseInt(document.getElementById('typeFillCount').value)   || 0,
+        short:  parseInt(document.getElementById('typeShortCount').value)  || 0
+    };
+
+    // Build per-type pools
+    var pools = {single:[],multi:[],judge:[],fill:[],short:[]};
+    for (var i = 0; i < allQuestions.length; i++) {
+        var q = allQuestions[i];
+        var qt = q.question_type || 'single';
+        if (pools[qt]) pools[qt].push(q);
+    }
+
+    // Wrong-only mode: filter each pool to only wrong questions
+    if (mode === 'wrong_only') {
+        var wrongs = lsGet('quiz_wrong', []);
+        var wrongQids = wrongs.map(function(w) { return w.question_id; });
+        var wrongSub = document.getElementById('quizWrongSub').value;
+        if (wrongSub === 'unmastered') {
+            var mastered = lsGet('wrong_mastered', []);
+            var masteredSet = {};
+            for (var i=0;i<mastered.length;i++) masteredSet[mastered[i]]=true;
+            for (var tk in pools) {
+                pools[tk] = pools[tk].filter(function(q) { return wrongQids.indexOf(q.id)!==-1 && !masteredSet[q.id]; });
+            }
+        } else {
+            for (var tk in pools) {
+                pools[tk] = pools[tk].filter(function(q) { return wrongQids.indexOf(q.id)!==-1; });
+            }
+        }
+    }
+
+    // Pick N from each type pool
+    var picked = [];
+    for (var tk in typeCounts) {
+        if (typeCounts[tk] <= 0) continue;
+        var pool = mode === 'sequential' ? pools[tk].slice() : shuffleArray(pools[tk].slice());
+        var take = Math.min(typeCounts[tk], pool.length);
+        for (var p=0;p<take;p++) picked.push(pool[p]);
+    }
+
+    if (picked.length === 0) {
+        showToast('没有可用的题目（请检查各题型数量设置）', 'warning');
+        resetQuiz();
+        return;
+    }
+
+    // Exam + random: shuffle the combined set; sequential: keep per-type order
+    if (mode === 'exam' || mode === 'random') {
+        picked = shuffleArray(picked);
+    }
+
+    var questions = picked;
+
+    quizState = {
+        questions: questions,
+        currentIndex: 0,
+        correctCount: 0,
+        wrongCount: 0,
+        answers: {},
+        results: {},
+        submitted: {},
+        mode: mode,
+        categoryId: categoryId,
+        active: true,
+        timeLimit: timeLimit,
+        timeLeft: timeLimit * 60,
+        timerId: null
+    };
+
+    renderCurrentQuestion();
+    startQuizTimer();
+}
+
+function centerCurrentNumber() {
+    var sheet = document.getElementById('quizAnswerSheet');
+    var current = sheet.querySelector('.current');
+    if (current && sheet.clientHeight) {
+        sheet.scrollTop = current.offsetTop - (sheet.clientHeight - current.offsetHeight) / 2;
+    }
+}
+
+function renderAnswerSheet() {
+    var html = '';
+    for (var i = 0; i < quizState.questions.length; i++) {
+        var qi = quizState.questions[i];
+        var cls = 'as-btn';
+        if (i === quizState.currentIndex) { cls += ' current'; }
+        else if (quizState.submitted[qi.id] && quizState.results[qi.id]) {
+            cls += quizState.results[qi.id].correct ? ' correct' : ' wrong';
+        }
+        html += '<button type="button" class="' + cls + '" onclick="jumpToQuestion(' + i + ')" title="第' + (i+1) + '题">' + (i+1) + '</button>';
+    }
+    document.getElementById('quizAnswerSheet').innerHTML = html;
+    centerCurrentNumber();
+}
+
+function renderCurrentQuestion() {
+    var q = quizState.questions[quizState.currentIndex];
+    if (!q) { finishQuiz(); return; }
+
+    var idx = quizState.currentIndex;
+    var total = quizState.questions.length;
+
+    document.getElementById('quizProgressText').textContent = '第 ' + (idx+1) + '/' + total + ' 题';
+    document.getElementById('quizScoreText').textContent =
+        '答对 ' + quizState.correctCount + '　答错 ' + quizState.wrongCount;
+    document.getElementById('quizProgressBar').style.width = (((idx + 1) / total) * 100) + '%';
+    renderAnswerSheet();
+
+    var isSubmitted = quizState.submitted[q.id];
+    var result = quizState.results[q.id];
+    var options = q.options || [];
+
+    var html = '';
+    html += '<div class="mb-3"><div class="question-kicker"><span>' + String(idx+1).padStart(2,'0') + '</span>' + getTypeBadge(q.question_type) +
+        '<button class="btn btn-sm favorite-button" id="quizFavorite" onclick="toggleFavorite(' + q.id + ')"></button></div><span class="question-text">' + escapeHtml(q.content) + '</span></div>';
+
+    // For single/multi types without options — fall back to text input
+    var hasOpts = options.length > 0;
+    var showAsText = (q.question_type === 'single' || q.question_type === 'multi') && !hasOpts;
+
+    if (q.question_type === 'single' && hasOpts) {
+        html += '<div class="mb-3">';
+        for (var i = 0; i < options.length; i++) {
+            var optLabel = String.fromCharCode(65 + i);
+            var optText = options[i];
+            var cls = 'quiz-option';
+            if (isSubmitted) {
+                if (result && result.correct_answer) {
+                    var correctLabel = result.correct_answer.trim().toUpperCase();
+                    if (optLabel === correctLabel) cls += ' reveal-correct';
+                }
+                if (quizState.answers[q.id] && quizState.answers[q.id].trim().toUpperCase() === optLabel) {
+                    cls += result && result.correct ? ' correct' : ' incorrect';
+                }
+                html += '<div class="' + cls + '"><input type="radio" name="quizOpt" value="' + optLabel + '" disabled> <strong>' + optLabel + '</strong><span>' + escapeHtml(optText) + '</span></div>';
+            } else {
+                html += '<label class="' + cls + '"><input type="radio" name="quizOpt" value="' + optLabel + '" ' + (quizState.answers[q.id] === optLabel ? 'checked ' : '') + 'onchange="selectQuizAnswer(\'' + optLabel + '\')"> <strong>' + optLabel + '</strong><span>' + escapeHtml(optText) + '</span></label>';
+            }
+        }
+        html += '</div>';
+    } else if (q.question_type === 'multi' && options.length > 0) {
+        html += '<div class="mb-3">';
+        for (var i = 0; i < options.length; i++) {
+            var optLabel2 = String.fromCharCode(65 + i);
+            var optText2 = options[i];
+            var cls2 = 'quiz-option';
+            if (isSubmitted) {
+                if (result && result.correct_answer) {
+                    var correctRaw = result.correct_answer.trim().toUpperCase();
+                    var correctLabels = correctRaw.indexOf(',') !== -1 ? correctRaw.split(',').map(function(s) { return s.trim(); }).filter(function(s) { return s; }) : correctRaw.split('').filter(function(c) { return c >= 'A' && c <= 'Z'; });
+                    if (correctLabels.indexOf(optLabel2) !== -1) cls2 += ' reveal-correct';
+                }
+                var userRaw = (quizState.answers[q.id] || '').trim().toUpperCase();
+                var userLabels = userRaw.indexOf(',') !== -1 ? userRaw.split(',').map(function(s) { return s.trim(); }).filter(function(s) { return s; }) : userRaw.split('').filter(function(c) { return c >= 'A' && c <= 'Z'; });
+                if (userLabels.indexOf(optLabel2) !== -1) {
+                    cls2 += result && result.correct ? ' correct' : ' incorrect';
+                }
+                html += '<div class="' + cls2 + '"><input type="checkbox" disabled> <strong>' + optLabel2 + '</strong><span>' + escapeHtml(optText2) + '</span></div>';
+            } else {
+                html += '<label class="' + cls2 + '"><input type="checkbox" class="quiz-multi-cb" value="' + optLabel2 + '" ' + ((quizState.answers[q.id] || '').indexOf(optLabel2) !== -1 ? 'checked ' : '') + 'onchange="captureCurrentQuizAnswer()"> <strong>' + optLabel2 + '</strong><span>' + escapeHtml(optText2) + '</span></label>';
+            }
+        }
+        html += '</div>';
+    } else if (q.question_type === 'judge') {
+        var judgeOpts = options.length > 0 ? options : ['对', '错'];
+        html += '<div class="mb-3">';
+        for (var j = 0; j < judgeOpts.length; j++) {
+            var optVal = typeof judgeOpts[j] === 'string' ? judgeOpts[j] : String(judgeOpts[j]);
+            var cls3 = 'quiz-option';
+            if (isSubmitted) {
+                if (result && result.correct_answer && result.correct_answer.trim() === optVal) cls3 += ' reveal-correct';
+                if (quizState.answers[q.id] && quizState.answers[q.id].trim() === optVal) {
+                    cls3 += result && result.correct ? ' correct' : ' incorrect';
+                }
+                html += '<div class="' + cls3 + '"><input type="radio" disabled> ' + escapeHtml(optVal) + '</div>';
+            } else {
+                html += '<label class="' + cls3 + '"><input type="radio" name="quizOpt" value="' + escapeHtml(optVal) + '" ' + (quizState.answers[q.id] === optVal ? 'checked ' : '') + 'onchange="selectQuizAnswer(this.value)"> ' + escapeHtml(optVal) + '</label>';
+            }
+        }
+        html += '</div>';
+    } else {
+        if (isSubmitted) {
+            var userAns = quizState.answers[q.id] || '(未作答)';
+            html += '<div class="mb-3"><p><span class="question-text"><strong>你的答案:</strong> ' + escapeHtml(userAns) + '</span></p></div>';
+        } else {
+            html += '<div class="mb-3"><label class="form-label">请输入答案：</label><input class="form-control" id="quizTextInput" value="' + escapeHtml(quizState.answers[q.id] || '').replace(/"/g, '&quot;') + '" oninput="captureCurrentQuizAnswer()" placeholder="输入答案..."></div>';
+        }
+    }
+
+    // Show result
+    if (isSubmitted && result) {
+        html += '<div class="alert ' + (result.correct ? 'alert-success' : 'alert-danger') + ' py-2">';
+        html += result.correct
+            ? '<span class="result-correct">&#x2714; 回答正确！</span>'
+            : '<span class="result-incorrect">&#x2718; 回答错误</span>';
+        html += ' <strong>正确答案:</strong> ' + escapeHtml(result.correct_answer);
+        if (result.analysis) html += '<br><small><strong>解析:</strong> ' + escapeHtml(result.analysis) + '</small>';
+        html += '</div>';
+    }
+
+    // Action buttons
+    html += '<div class="d-flex gap-2 mt-3 flex-wrap">';
+    // Previous button
+    html += '<button class="btn btn-outline-secondary" onclick="prevQuestion()" ' + (idx === 0 ? 'disabled' : '') + '>上一题</button>';
+    // Submit button
+    if (!isSubmitted) {
+        html += '<button class="btn btn-primary" onclick="submitQuizAnswer()">提交答案</button>';
+    }
+    // Next button (always visible for navigation)
+    html += '<button class="btn ' + (isSubmitted ? 'btn-outline-primary' : 'btn-outline-secondary') + '" onclick="nextQuestion()">' + (quizState.currentIndex >= quizState.questions.length - 1 ? '查看结果' : '下一题') + '</button>';
+    html += '</div>';
+
+    document.getElementById('quizQuestionArea').innerHTML = html;
+    refreshFavoriteButton();
+}
+
+function selectQuizAnswer(value) {
+    var q = quizState.questions[quizState.currentIndex];
+    if (!q) return;
+    quizState.answers[q.id] = value;
+}
+
+function submitQuizAnswer() {
+    var q = quizState.questions[quizState.currentIndex];
+    if (!q || !quizState.active || quizState.submitted[q.id]) return;
+
+    var userAnswer = '';
+    var opts = q.options || [];
+    var hasOpts = opts.length > 0;
+
+    if (q.question_type === 'multi' && hasOpts) {
+        var cbs = document.querySelectorAll('.quiz-multi-cb:checked');
+        var vals = [];
+        cbs.forEach(function(cb) { vals.push(cb.value); });
+        vals.sort();
+        userAnswer = vals.join('');
+    } else if (q.question_type === 'fill' || q.question_type === 'short' ||
+               (q.question_type === 'single' && !hasOpts) ||
+               (q.question_type === 'multi' && !hasOpts)) {
+        userAnswer = document.getElementById('quizTextInput') ? document.getElementById('quizTextInput').value.trim() : '';
+    } else {
+        userAnswer = quizState.answers[q.id] || '';
+    }
+
+    if (!userAnswer && (q.question_type === 'single' || q.question_type === 'multi' || q.question_type === 'judge')) {
+        showToast('请先选择答案', 'warning');
+        return;
+    }
+
+    gradeQuizQuestion(q, userAnswer);
+    renderCurrentQuestion();
+}
+
+function captureCurrentQuizAnswer() {
+    var q = quizState.questions[quizState.currentIndex];
+    if (!q || !quizState.active || quizState.submitted[q.id]) return;
+    if (q.question_type === 'multi' && (q.options || []).length) {
+        quizState.answers[q.id] = Array.from(document.querySelectorAll('.quiz-multi-cb:checked')).map(function(el) { return el.value; }).sort().join('');
+    } else if (document.getElementById('quizTextInput')) {
+        quizState.answers[q.id] = document.getElementById('quizTextInput').value.trim();
+    }
+}
+
+function gradeQuizQuestion(q, userAnswer) {
+    if (quizState.submitted[q.id]) return;
+    userAnswer = userAnswer || '';
+    quizState.answers[q.id] = userAnswer;
+    quizState.submitted[q.id] = true;
+
+    var correct = !!userAnswer && checkAnswerLocal(q, userAnswer);
+
+    if (correct) {
+        quizState.correctCount++;
+        var wrongs = lsGet('quiz_wrong', []);
+        if (wrongs.some(function(w) { return w.question_id === q.id; })) {
+            var mastered = lsGet('wrong_mastered', []);
+            if (mastered.indexOf(q.id) === -1) { mastered.push(q.id); lsSet('wrong_mastered', mastered); }
+        }
+    } else {
+        quizState.wrongCount++;
+        addToWrongBook(q, userAnswer);
+    }
+
+    quizState.results[q.id] = {
+        correct: correct,
+        correct_answer: q.answer,
+        analysis: q.analysis || ''
+    };
+
+    // Track tried question for dashboard progress
+    var tried = lsGet('quiz_tried', []);
+    if (tried.indexOf(q.id) === -1) { tried.push(q.id); lsSet('quiz_tried', tried); }
+
+}
+
+function nextQuestion() {
+    captureCurrentQuizAnswer();
+    if (quizState.currentIndex >= quizState.questions.length - 1) {
+        finishQuiz();
+        return;
+    }
+    quizState.currentIndex++;
+    renderCurrentQuestion();
+}
+
+function prevQuestion() {
+    captureCurrentQuizAnswer();
+    if (quizState.currentIndex <= 0) return;
+    quizState.currentIndex--;
+    renderCurrentQuestion();
+}
+
+function jumpToQuestion(idx) {
+    if (idx < 0 || idx >= quizState.questions.length) return;
+    captureCurrentQuizAnswer();
+    quizState.currentIndex = idx;
+    renderCurrentQuestion();
+}
+
+function finishQuiz() {
+    if (!quizState.active) return;
+    captureCurrentQuizAnswer();
+    stopQuizTimer();
+    document.getElementById('quizActive').style.display = 'none';
+    document.getElementById('quizSummary').style.display = 'block';
+
+    // Grade all saved drafts, including unanswered questions, exactly once.
+    for (var i = 0; i < quizState.questions.length; i++) {
+        var qi = quizState.questions[i];
+        if (!quizState.submitted[qi.id]) {
+            gradeQuizQuestion(qi, quizState.answers[qi.id] || '');
+        }
+    }
+
+    var total = quizState.questions.length;
+    var correct = quizState.correctCount;
+    var wrong = quizState.wrongCount;
+    var score = total > 0 ? Math.round(correct / total * 100) : 0;
+
+    // Save record
+    var cat = findCategoryById(quizState.categoryId);
+    var records = lsGet('quiz_records', []);
+    records.push({
+        id: nextDataId(records),
+        category_id: quizState.categoryId,
+        category_name: cat ? cat.name : (quizState.categoryId === 0 ? '全部分类' : '未知'),
+        mode: quizState.mode,
+        total: total,
+        correct: correct,
+        wrong: wrong,
+        score: score,
+        created_at: new Date().toISOString()
+    });
+    lsSet('quiz_records', records);
+    lsSet('quiz_saved_' + (quizState.categoryId || 0), null); // Clear saved session on finish
+    quizState.active = false;
+
+    document.getElementById('quizSummaryTotal').textContent = total;
+    document.getElementById('quizSummaryCorrect').textContent = correct;
+    document.getElementById('quizSummaryWrong').textContent = wrong;
+    document.getElementById('quizSummaryScore').textContent = '得分: ' + score + '%';
+
+    var emoji = score >= 80 ? '&#x1F389;' : score >= 60 ? '&#x1F44D;' : '&#x1F4AA;';
+    document.getElementById('quizSummaryEmoji').innerHTML = emoji;
+    document.getElementById('quizProgressBar').style.width = '100%';
+    renderQuizReview('all');
+}
+
+function renderQuizReview(filter) {
+    var area = document.getElementById('quizReviewArea');
+    if (!area) {
+        area = document.createElement('div'); area.id = 'quizReviewArea'; area.className = 'text-start mt-4';
+        document.getElementById('quizSummary').appendChild(area);
+    }
+    var html = '<h5>答卷复习</h5><select class="form-select mb-3" onchange="renderQuizReview(this.value)"><option value="all"' + (filter === 'all' ? ' selected' : '') + '>全部题目</option><option value="wrong"' + (filter === 'wrong' ? ' selected' : '') + '>只看错题和未答题</option></select>';
+    var shown = 0;
+    quizState.questions.forEach(function(q, index) {
+        var r = quizState.results[q.id]; if (filter === 'wrong' && r && r.correct) return; shown++;
+        html += '<div class="card p-3 mb-3"><div class="fw-bold mb-2">' + (index + 1) + '. ' + escapeHtml(q.content) + ' <span class="badge ' + (r && r.correct ? 'bg-success' : 'bg-danger') + '">' + (r && r.correct ? '正确' : (quizState.answers[q.id] ? '错误' : '未作答')) + '</span></div>';
+        (q.options || []).forEach(function(opt, i) { html += '<div>' + String.fromCharCode(65 + i) + '. ' + escapeHtml(String(opt)) + '</div>'; });
+        html += '<div class="mt-2">你的答案：' + escapeHtml(quizState.answers[q.id] || '未作答') + '<br>正确答案：' + escapeHtml(q.answer || '') + '</div>';
+        if (q.analysis) html += '<div class="mt-2 text-muted" style="white-space:pre-wrap">解析：' + escapeHtml(q.analysis) + '</div>';
+        html += '</div>';
+    });
+    if (!shown) html += '<p class="text-muted">没有错题，全部回答正确。</p>';
+    area.innerHTML = html;
+}
+
+function endQuiz() {
+    finishQuiz();
+}
+
+function resetQuiz() {
+    stopQuizTimer();
+    quizState = { questions: [], currentIndex: 0, correctCount: 0, wrongCount: 0, answers: {}, results: {}, submitted: {}, mode: 'sequential', categoryId: 0, active: false };
+    document.getElementById('quizSetup').style.display = 'block';
+    document.getElementById('quizActive').style.display = 'none';
+    document.getElementById('quizSummary').style.display = 'none';
+    document.getElementById('quizQuestionArea').innerHTML = '';
+    document.getElementById('quizProgressBar').style.width = '0%';
+    // Finishing or discarding already clears the relevant session.
+    loadQuizSetup();
+}
+
+// ── Save & Exit ──
+function saveQuizAndExit() {
+    if (!quizState.active) return;
+    captureCurrentQuizAnswer();
+    stopQuizTimer();
+    var catId = quizState.categoryId || 0;
+    var saveData = {
+        questions: quizState.questions,
+        currentIndex: quizState.currentIndex,
+        correctCount: quizState.correctCount,
+        wrongCount: quizState.wrongCount,
+        answers: quizState.answers,
+        results: quizState.results,
+        submitted: quizState.submitted,
+        mode: quizState.mode,
+        timeLimit: quizState.timeLimit || 0,
+        timeLeft: quizState.timeLeft || 0,
+        deadline: quizState.deadline || null,
+        categoryId: catId,
+        savedAt: new Date().toISOString()
+    };
+    var key = 'quiz_saved_' + catId;
+    lsSet(key, saveData);
+    var cat = findCategoryById(catId);
+    showToast((cat ? cat.name : '全部分类') + ' 进度已保存，下次打开可继续');
+    quizState.active = false;
+    document.getElementById('quizActive').style.display = 'none';
+    document.getElementById('quizSetup').style.display = 'block';
+    showResumeBanner();
+    loadQuizSetup();
+}
+
+function showResumeBanner() {
+    refreshCategories();
+    var panel = document.getElementById('quizResumePanel');
+    var list = document.getElementById('quizResumeList');
+    // Scan ALL quiz_saved_* keys in localStorage
+    var sessions = [];
+    for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k.indexOf('quiz_saved_') === 0) {
+            var data = lsGet(k, null);
+            if (data && data.questions && data.questions.length > 0) {
+                var cid = parseInt(k.replace('quiz_saved_', '')) || 0;
+                var cat = findCategoryById(cid);
+                var done = Object.keys(data.submitted || {}).length;
+                sessions.push({key:k, catName:cat?cat.name:'全部分类', done:done, total:data.questions.length,
+                    correct:data.correctCount||0, mode:data.mode||'sequential',
+                    savedAt:(data.savedAt||'').substring(11,19), catId:cid});
+            }
+        }
+    }
+    if (sessions.length === 0) { panel.style.display = 'none'; return; }
+    var modeCN = {sequential:'顺序', random:'随机', exam:'考试', wrong_only:'错题重做'};
+    var html = '';
+    for (var i = 0; i < sessions.length; i++) {
+        var s = sessions[i];
+        var pct = Math.round(s.done / s.total * 100);
+        html += '<div class="d-flex justify-content-between align-items-center py-2' + (i<sessions.length-1?' border-bottom':'') + '" style="border-color:rgba(217,119,6,.15)">' +
+            '<div><span class="fw-bold" style="color:var(--amber-dark)">' + escapeHtml(s.catName) + '</span>' +
+            '<span class="text-muted small ms-2">' + escapeHtml(modeCN[s.mode]||s.mode) + ' · ' + s.done + '/' + s.total + '题 · ' + escapeHtml(s.savedAt) + '</span>' +
+            '<div class="progress mt-1" style="height:4px;width:200px"><div class="progress-bar" style="width:' + pct + '%"></div></div></div>' +
+            '<div class="d-flex gap-1 flex-shrink-0">' +
+            '<button class="btn btn-sm btn-primary" onclick="resumeSavedQuiz(\'' + s.key + '\',' + s.catId + ')" style="font-size:0.75rem;white-space:nowrap">继续</button>' +
+            '<button class="btn btn-sm btn-outline-danger" onclick="discardSavedQuiz(\'' + s.key + '\')" style="font-size:0.75rem;padding:0.25rem 0.45rem" title="删除此保存记录">✕</button>' +
+            '</div></div>';
+    }
+    list.innerHTML = html;
+    panel.style.display = 'block';
+}
+
+function resumeSavedQuiz(key, catId) {
+    var saved = lsGet(key, null);
+    if (!saved || !saved.questions || saved.questions.length === 0) { showToast('无进度', 'warning'); return; }
+    document.getElementById('quizCategory').value = catId;
+    document.getElementById('quizMode').value = saved.mode || 'sequential';
+    quizState = {questions:saved.questions, currentIndex:saved.currentIndex, correctCount:saved.correctCount,
+        wrongCount:saved.wrongCount, answers:saved.answers||{}, results:saved.results||{},
+        submitted:saved.submitted||{}, mode:saved.mode||'sequential', categoryId:saved.categoryId||0, active:true,
+        timeLimit:saved.timeLimit||0, timeLeft:saved.timeLeft, deadline:saved.deadline||null};
+    document.getElementById('quizSetup').style.display = 'none';
+    document.getElementById('quizActive').style.display = 'block';
+    document.getElementById('quizResumePanel').style.display = 'none';
+    document.getElementById('quizSummary').style.display = 'none';
+    renderCurrentQuestion();
+    startQuizTimer();
+    showToast('已恢复刷题进度');
+}
+
+function discardSavedQuiz(key) {
+    lsSet(key, null);
+    showResumeBanner();
+    showToast('已删除保存记录');
+}
+
+// Keep dialogs at body level and let Bootstrap finish closing before switching.
+function safeModalShow(modalId) {
+    var el = document.getElementById(modalId);
+    if (!el) return;
+    var active = Array.from(document.querySelectorAll('.modal')).find(function(item) {
+        return item !== el && item.style.display === 'block';
+    });
+    if (active) {
+        var current = bootstrap.Modal.getInstance(active);
+        var hide = function() { current.hide(); };
+        active.addEventListener('shown.bs.modal', hide, {once:true});
+        active.addEventListener('hidden.bs.modal', function() {
+            active.removeEventListener('shown.bs.modal', hide);
+            safeModalShow(modalId);
+        }, {once:true});
+        hide();
+        return;
+    }
+    var m = bootstrap.Modal.getOrCreateInstance(el);
+    m.show();
+    return m;
+}
+
+// ── Inline question editor (no Bootstrap modal, no backdrop) ──
+function editQuizQuestion() {
+    var q = quizState.questions[quizState.currentIndex];
+    if (!q) return;
+
+    // Populate inline form
+    document.getElementById('qeId_quiz').value = q.id;
+    document.getElementById('qeContent_quiz').value = q.content;
+    var opts = q.options || [];
+    document.getElementById('qeOptions_quiz').value = Array.isArray(opts) ? opts.join('\n') : '';
+    document.getElementById('qeAnswer_quiz').value = q.answer;
+    document.getElementById('qeAnalysis_quiz').value = q.analysis || '';
+    document.getElementById('qeSource_quiz').value = q.source || '';
+    document.getElementById('qeType_quiz').value = q.question_type || 'single';
+    document.getElementById('qeDifficulty_quiz').value = q.difficulty || 1;
+    refreshCategories();
+    populateCategorySelect_quiz();
+    document.getElementById('qeCategory_quiz').value = q.category_id;
+    onQeTypeChange_quiz();
+
+    // Show inline form, hide question area
+    document.getElementById('quizEditForm').style.display = 'block';
+    document.getElementById('quizQuestionArea').style.display = 'none';
+}
+
+function populateCategorySelect_quiz() {
+    var sel = document.getElementById('qeCategory_quiz');
+    if (!sel) return;
+    var previousValue = sel.value;
+    var html = '';
+    for (var i = 0; i < categoriesCache.length; i++) {
+        html += '<option value="' + categoriesCache[i].id + '">' + escapeHtml(categoriesCache[i].name) + '</option>';
+    }
+    sel.innerHTML = html;
+    if (Array.from(sel.options).some(function(o) { return o.value === previousValue; })) sel.value = previousValue;
+}
+
+function onQeTypeChange_quiz() {
+    var type = document.getElementById('qeType_quiz').value;
+    var g = document.getElementById('qeOptionsGroup_quiz');
+    if (type === 'fill' || type === 'short') {
+        g.style.display = 'none';
+    } else {
+        g.style.display = 'block';
+    }
+}
+
+function saveQuizEdit() {
+    var qid = parseInt(document.getElementById('qeId_quiz').value);
+    var categoryId = parseInt(document.getElementById('qeCategory_quiz').value) || 0;
+    var questionType = document.getElementById('qeType_quiz').value;
+    var content = document.getElementById('qeContent_quiz').value.trim();
+    var answer = document.getElementById('qeAnswer_quiz').value.trim();
+    var analysis = document.getElementById('qeAnalysis_quiz').value.trim();
+    var difficulty = parseInt(document.getElementById('qeDifficulty_quiz').value) || 1;
+    var source = document.getElementById('qeSource_quiz').value.trim() || 'manual';
+
+    if (!content) { showToast('题目内容不能为空', 'error'); return; }
+    if (!answer) { showToast('正确答案不能为空', 'error'); return; }
+    if (categoryId === 0) { showToast('请选择分类', 'error'); return; }
+
+    var options = [];
+    if (questionType !== 'fill' && questionType !== 'short') {
+        var optsText = document.getElementById('qeOptions_quiz').value.trim();
+        if (optsText) {
+            options = optsText.split('\n').map(function(s) { return s.trim(); }).filter(function(s) { return s; });
+        }
+    }
+
+    // Save to localStorage
+    var questions = lsGet('quiz_questions', []);
+    for (var i = 0; i < questions.length; i++) {
+        if (questions[i].id === qid) {
+            questions[i].category_id = categoryId;
+            questions[i].question_type = questionType;
+            questions[i].content = content;
+            questions[i].options = options;
+            questions[i].answer = answer;
+            questions[i].analysis = analysis;
+            questions[i].difficulty = difficulty;
+            questions[i].source = source;
+            break;
+        }
+    }
+    lsSet('quiz_questions', questions);
+
+    // Update current quizState question
+    var qi = quizState.questions[quizState.currentIndex];
+    if (qi && qi.id === qid) {
+        qi.content = content;
+        qi.options = options;
+        qi.answer = answer;
+        qi.analysis = analysis;
+        qi.question_type = questionType;
+        qi.difficulty = difficulty;
+        qi.source = source;
+        qi.category_id = categoryId;
+    }
+
+    cancelQuizEdit();
+    renderCurrentQuestion();
+    showToast('题目已更新');
+}
+
+async function doQuizAiCheck() {
+    var config = getAiConfig();
+    if (!config.base_url) { showToast('请先在AI设置中配置API信息', 'warning'); return; }
+
+    var q = quizState.questions[quizState.currentIndex];
+    if (!q) return;
+
+    var resultDiv = document.getElementById('quizAiResult');
+    var btn = document.getElementById('quizAiCheckBtn');
+    resultDiv.style.display = 'block';
+    resultDiv.innerHTML = '<div class="text-center text-muted py-2"><div class="spinner-border spinner-border-sm" style="color:#3B82F6"></div> AI 正在分析题目...</div>';
+    btn.disabled = true;
+
+    // Build prompt with full question context
+    var typeCN = {single:'单选题', multi:'多选题', judge:'判断题', fill:'填空题', short:'简答题'};
+    var userMsg = '请详细分析并解答以下' + (typeCN[q.question_type]||'题目') + '：\n\n题目：' + q.content;
+
+    var opts = q.options || [];
+    if (opts.length > 0) {
+        userMsg += '\n选项：\n';
+        for (var i = 0; i < opts.length; i++) {
+            userMsg += String.fromCharCode(65 + i) + '. ' + opts[i] + '\n';
+        }
+    }
+
+    var systemPrompt = '你是一位考试辅导专家。请仔细分析下面的题目，给出你的答案和详细解析。\n\n请按以下格式输出：\n【AI答案】你的正确答案\n【解析】详细的解题分析\n【评价】如果题目本身有错误或不严谨之处，请指出；如果题目正确，简要说明此题考察的知识点即可。\n\n请用中文回复。';
+
+    try {
+        var result = await aiChat(systemPrompt, userMsg);
+        if (!quizState.active || quizState.questions[quizState.currentIndex] !== q) return;
+        // Parse AI result: try to extract answer and analysis
+        var aiAnswer = '';
+        var aiAnalysis = result || '';
+        var m = result.match(/【AI答案】\s*(.+?)(?:\n|【|$)/);
+        if (m) aiAnswer = m[1].trim();
+        // Clean Chinese prefixes from AI answer before saving/comparing
+        // e.g. "答案是B" → "B", "正确答案为ABC" → "ABC", "选A" → "A",
+        // "答案是正确" → "对", "选错" → "错"
+        if (aiAnswer) {
+            aiAnswer = cleanAiAnswer(aiAnswer, q);
+        }
+        var m2 = result.match(/【解析】\s*([\s\S]*?)(?=【评价】|$)/);
+        if (m2) aiAnalysis = m2[1].trim();
+
+        // Compare with stored answer (case-insensitive, trimmed)
+        var storedAnswer = (q.answer || '').trim();
+        var match = false;
+        if (aiAnswer && storedAnswer) {
+            var a1 = aiAnswer.trim().toUpperCase();
+            var a2 = storedAnswer.toUpperCase();
+
+            // ── Judge type: normalize Chinese/English boolean answers ──
+            if (q.question_type === 'judge') {
+                var normMap = {'正确':'对','错误':'错','是':'对','否':'错','T':'对','F':'错','TRUE':'对','FALSE':'错','YES':'对','NO':'错'};
+                var na1 = (normMap[a1] || a1).replace(/[对√✓⭕✅☑]/,'对').replace(/[错×✗✘✕❌]/,'错');
+                var na2 = (normMap[a2] || a2).replace(/[对√✓⭕✅☑]/,'对').replace(/[错×✗✘✕❌]/,'错');
+                match = (na1 === na2);
+            }
+            // ── Multi-choice: extract letters from AI text and compare ──
+            else if (q.question_type === 'multi' || (q.options && q.options.length > 0 && a2.replace(/[,，\s]/g,'').length >= 2)) {
+                // Extract uppercase letters from both sides
+                var a1Letters = a1.replace(/[^A-Za-z]/g,'').toUpperCase();
+                var a2Letters = a2.replace(/[,，\s]/g,'').toUpperCase();
+                // Also try fuzzy: if AI answer contains a substring that matches the answer letters
+                if (a1Letters === a2Letters) { match = true; }
+                else if (a2Letters.length >= 2 && a1.indexOf(a2Letters) !== -1) { match = true; } // answer letters found in AI text
+                else if (a1Letters.length >= 2 && a2.indexOf(a1Letters) !== -1) { match = true; } // AI letters found in answer
+            }
+            // ── Fill/short: compare text, try substring ──
+            else if (q.question_type === 'fill' || q.question_type === 'short') {
+                a1 = a1.replace(/[,，\s]+/g,' ').trim();
+                a2 = a2.replace(/[,，\s]+/g,' ').trim();
+                match = (a1 === a2 || a1.indexOf(a2) !== -1 || a2.indexOf(a1) !== -1);
+            }
+            // ── Single choice: letter match ──
+            else {
+                a1 = a1.replace(/[,，\s]/g,'');
+                a2 = a2.replace(/[,，\s]/g,'');
+                match = (a1 === a2);
+            }
+        }
+
+        // Store pending AI answer+analysis in window for button handler
+        window._aiPendingQuestion = q;
+        window._aiPendingAnswer = aiAnswer;
+        window._aiPendingAnalysis = aiAnalysis;
+
+        var html = '<div style="font-weight:700;color:#1D4ED8;margin-bottom:0.4rem">AI 分析结果</div>';
+        html += '<div style="margin-bottom:0.5rem"><span style="color:#64748B">AI答案：</span><span style="font-weight:700;font-size:1.05rem;color:' + (match ? '#059669' : '#DC2626') + '">' + escapeHtml(aiAnswer || '未识别') + '</span>';
+        if (!match && storedAnswer) {
+            html += ' &nbsp; <span style="color:#64748B">原答案：</span><span style="font-weight:600;color:#D97706">' + escapeHtml(storedAnswer) + '</span>';
+        }
+        html += '</div>';
+        if (aiAnalysis) {
+            html += '<div style="background:#fff;padding:0.6rem 0.8rem;border-radius:8px;margin-bottom:0.5rem;white-space:pre-wrap">' + escapeHtml(aiAnalysis) + '</div>';
+        }
+        // Always show both buttons when AI provides content — let user decide
+        if (aiAnswer) {
+            html += '<button class="btn btn-sm btn-warning me-1" onclick="saveAiAnswer()" title="' + (match ? 'AI答案与原答案一致' : 'AI答案与原答案不同') + '">采纳AI答案并保存</button>';
+        }
+        if (aiAnalysis) {
+            html += '<button class="btn btn-sm btn-outline-info me-1" onclick="saveAiAnalysisOnly()">采纳AI解析</button>';
+        }
+        html += '<button class="btn btn-sm btn-outline-secondary" onclick="document.getElementById(\'quizAiResult\').style.display=\'none\'">关闭</button>';
+        resultDiv.innerHTML = html;
+    } catch(e) {
+        resultDiv.innerHTML = '<div class="text-danger small">AI检校失败: ' + escapeHtml(e.message||e) + ' <button class="btn btn-sm btn-outline-secondary ms-2" onclick="document.getElementById(\'quizAiResult\').style.display=\'none\'">关闭</button></div>';
+    }
+    btn.disabled = false;
+}
+
+function saveAiAnswer(aiAnswer, aiAnalysis) {
+    // Use window-stored values if called without args (from onclick button)
+    if (aiAnswer === undefined) {
+        if (window._aiPendingQuestion !== quizState.questions[quizState.currentIndex]) return;
+        aiAnswer = window._aiPendingAnswer;
+        aiAnalysis = window._aiPendingAnalysis;
+    }
+    if (!aiAnswer) return;
+    var q = quizState.questions[quizState.currentIndex];
+    if (!q) return;
+
+    // Auto-detect question type from AI answer format
+    var detectedType = detectTypeFromAnswer(aiAnswer, q.question_type, q.options);
+
+    // Update localStorage
+    var questions = lsGet('quiz_questions', []);
+    for (var i = 0; i < questions.length; i++) {
+        if (questions[i].id === q.id) {
+            questions[i].answer = aiAnswer;
+            questions[i].analysis = aiAnalysis || questions[i].analysis;
+            if (detectedType) questions[i].question_type = detectedType;
+            break;
+        }
+    }
+    lsSet('quiz_questions', questions);
+
+    // Update quizState
+    q.answer = aiAnswer;
+    if (aiAnalysis) q.analysis = aiAnalysis;
+    if (detectedType) q.question_type = detectedType;
+
+    // Refresh current question display
+    renderCurrentQuestion();
+    document.getElementById('quizAiResult').style.display = 'none';
+    var typeMsg = (detectedType && detectedType !== q.question_type) ? '，题型已自动更新为' + (TYPE_LABELS[detectedType] || detectedType) : '';
+    showToast('已采纳AI答案' + typeMsg + '并保存到题库');
+}
+
+// ── Adopt only AI's analysis, keep original answer ──
+function saveAiAnalysisOnly() {
+    if (window._aiPendingQuestion !== quizState.questions[quizState.currentIndex]) return;
+    var analysis = window._aiPendingAnalysis;
+    if (!analysis) return;
+    var q = quizState.questions[quizState.currentIndex];
+    if (!q) return;
+
+    // Update localStorage
+    var questions = lsGet('quiz_questions', []);
+    for (var i = 0; i < questions.length; i++) {
+        if (questions[i].id === q.id) {
+            questions[i].analysis = analysis;
+            break;
+        }
+    }
+    lsSet('quiz_questions', questions);
+
+    // Update quizState
+    q.analysis = analysis;
+
+    // Refresh display + close
+    renderCurrentQuestion();
+    document.getElementById('quizAiResult').style.display = 'none';
+    showToast('已采纳AI解析（原答案保持不变）');
+}
+
+// ── Auto-detect question type from AI answer format ──
+function detectTypeFromAnswer(answer, currentType, options) {
+    if (!answer) return null;
+    var a = answer.trim();
+    var hasOpts = options && options.length > 0;
+
+    // ── Judge: check FIRST, since some judge answers are short ──
+    var judgeSet = ['对','错','正确','错误','是','否','T','F','True','False','true','false','TRUE','FALSE','YES','NO','Yes','No','yes','no','√','×','✓','✗'];
+    if (judgeSet.indexOf(a) !== -1 || judgeSet.indexOf(a.toUpperCase()) !== -1) {
+        return 'judge';
+    }
+
+    // ── If question has options, only switch among single/multi/judge ──
+    if (hasOpts) {
+        // Single letter in A-D range → single
+        if (/^[A-Da-d]$/.test(a)) return 'single';
+
+        // Multi-letter answer: "AB", "ABC", "A,B", "A, C" etc
+        var letters = a.toUpperCase().replace(/[,，\s]/g, '').split('').filter(function(c) { return c >= 'A' && c <= 'Z'; });
+        if (letters.length >= 2) return 'multi';
+
+        // Long text but question has options → could be a multi-answer described
+        // as text. Keep current type, don't force fill/short.
+        return null;
+    }
+
+    // ── No options: only possible types are judge/fill/short ──
+    if (a.length <= 5) return currentType; // keep whatever it was
+
+    // Long text, no options, current type doesn't match → decide fill vs short
+    if (currentType === 'fill' || currentType === 'short') return null; // already correct
+    return 'short'; // default to short for long text with no options
+
+    return null;
+}
+
+// ── Strip Chinese noise from AI answer, extract pure answer ──
+function cleanAiAnswer(raw, question) {
+    var a = raw.trim();
+    var type = question.question_type || 'single';
+    var opts = question.options || [];
+
+    if (type === 'single' || type === 'multi') {
+        // Option 1: extract uppercase letters A-Z from the raw text
+        var letters = a.toUpperCase().replace(/[^A-Z]/g, '');
+        if (letters.length >= 1) return letters;
+        // Option 2: match against actual option text
+        if (opts.length > 0) {
+            for (var i = 0; i < opts.length; i++) {
+                if (a.indexOf(opts[i]) !== -1) {
+                    var ch = String.fromCharCode(65 + i);
+                    if (type === 'multi') {
+                        // Check all options for multi
+                        var result = '';
+                        for (var j = 0; j < opts.length; j++) {
+                            if (a.indexOf(opts[j]) !== -1) result += String.fromCharCode(65 + j);
+                        }
+                        if (result.length >= 1) return result;
+                    }
+                    return ch;
+                }
+            }
+        }
+        // Option 3: try to find numbers like "1" "2" mapped to A B C D
+        var numMatch = a.match(/\d+/);
+        if (numMatch) {
+            var n = parseInt(numMatch[0]);
+            if (n >= 1 && n <= opts.length) return String.fromCharCode(64 + n);
+        }
+        return a; // fallback: return cleaned text
+    }
+
+    if (type === 'judge') {
+        // Map any judge-like AI answer to clean '对' or '错'
+        // Check for positive indicators (order matters — longer patterns first)
+        var positiveWords = ['正确','正确选项','对','是','真','√','✓','⭕','✅','☑','TRUE','true','True','YES','Yes','yes','T','Y'];
+        var negativeWords = ['错误','错误选项','错','不正确','否','不对','假','×','✗','✘','✕','❌','FALSE','false','False','NO','No','no','F','N'];
+        var posCount = 0, negCount = 0;
+        for (var p = 0; p < positiveWords.length; p++) {
+            if (a.indexOf(positiveWords[p]) !== -1) posCount++;
+        }
+        for (var n = 0; n < negativeWords.length; n++) {
+            if (a.indexOf(negativeWords[n]) !== -1) negCount++;
+        }
+        // Also check for prefix-stripped short answer
+        var stripped = a.replace(/^(答案是|答案为|正确答案是|正确答案为|参考答案[\s:：]*)/, '').trim();
+        if (stripped === '对' || stripped === '正确' || stripped === '是' || stripped === '√' || stripped === '✓' || stripped.toUpperCase() === 'T' || stripped.toUpperCase() === 'TRUE' || stripped.toUpperCase() === 'YES') return '对';
+        if (stripped === '错' || stripped === '错误' || stripped === '否' || stripped === '×' || stripped === '✗' || stripped.toUpperCase() === 'F' || stripped.toUpperCase() === 'FALSE' || stripped.toUpperCase() === 'NO') return '错';
+        // Fallback: count keyword occurrences
+        if (posCount > negCount) return '对';
+        if (negCount > posCount) return '错';
+        return a;
+    }
+
+    // Fill/short: strip common prefixes and return the rest
+    a = a.replace(/^(答案是|答案为|正确答案是|正确答案为|参考答案[\s:：]*)/, '').trim();
+    return a;
+}
+
+function escapeJs(s) { return (s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'\\"').replace(/\n/g,'\\n'); }
+
+function cancelQuizEdit() {
+    document.getElementById('quizEditForm').style.display = 'none';
+    document.getElementById('quizQuestionArea').style.display = 'block';
+}
+
+// ── Delete current question ──
+function deleteQuizQuestion() {
+    var q = quizState.questions[quizState.currentIndex];
+    if (!q) return;
+    if (!confirm('确定要删除此题吗？\n\n' + (q.content || '').substring(0, 80) + '\n\n此操作不可撤销，删除后将跳转到下一题。')) return;
+
+    purgeQuestionProgress([q.id], false);
+    // Delete from localStorage
+    var questions = lsGet('quiz_questions', []);
+    questions = questions.filter(function(qi) { return qi.id !== q.id; });
+    lsSet('quiz_questions', questions);
+
+    if (quizState.questions.length === 0) {
+        showToast('已无题目，刷题结束');
+        resetQuiz();
+        return;
+    }
+    if (quizState.currentIndex >= quizState.questions.length) {
+        quizState.currentIndex = quizState.questions.length - 1;
+    }
+    showToast('题目已删除');
+    renderCurrentQuestion();
+}
+
+// ============================================================
+// Favorites
+// ============================================================
+function refreshFavoriteButton() {
+    const button = document.getElementById('quizFavorite');
+    const q = quizState.questions[quizState.currentIndex];
+    if (!button || !q) return;
+    const saved = lsGet('quiz_favorites', []).includes(q.id);
+    button.setAttribute('aria-pressed', String(saved));
+    button.title = saved ? '取消收藏' : '收藏此题';
+    button.innerHTML = saved ? '<span aria-hidden="true">★</span> 已收藏' : '<span aria-hidden="true">☆</span> 收藏';
+}
+
+function toggleFavorite(id) {
+    const ids = lsGet('quiz_favorites', []);
+    const index = ids.indexOf(id);
+    if (index >= 0) ids.splice(index, 1);
+    else ids.unshift(id);
+    try { lsSet('quiz_favorites', ids); }
+    catch (e) { showToast('收藏保存失败，请检查本机存储空间', 'error'); return; }
+    refreshFavoriteButton();
+    if (currentTab === 'favorites') loadFavorites();
+}
+
+function loadFavorites() {
+    const questions = new Map(lsGet('quiz_questions', []).map(q => [q.id, q]));
+    const names = new Map(lsGet('quiz_categories', []).map(c => [c.id, c.name]));
+    const groups = new Map();
+    for (const id of lsGet('quiz_favorites', [])) {
+        const q = questions.get(id);
+        if (!q) continue;
+        const key = String(q.category_id ?? 0);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(q);
+    }
+    const filter = document.getElementById('favoriteFilter');
+    const selected = filter.value;
+    filter.replaceChildren(new Option('全部题库', ''));
+    for (const [key, rows] of groups) {
+        filter.add(new Option((names.get(Number(key)) || '未分类') + ' (' + rows.length + ')', key));
+    }
+    if (groups.has(selected)) filter.value = selected;
+    filter.disabled = !groups.size;
+
+    const list = document.getElementById('favoriteList');
+    let count = 0, html = '';
+    for (const [key, rows] of groups) {
+        if (filter.value && key !== filter.value) continue;
+        count += rows.length;
+        html += '<section class="favorite-group"><h6>' + escapeHtml(names.get(Number(key)) || '未分类') +
+            '<small>' + rows.length + ' 题</small></h6>';
+        for (const q of rows) {
+            html += '<div class="favorite-row">' + getTypeBadge(q.question_type || 'single') +
+                '<button class="favorite-title" onclick="viewQuestionDetail(' + q.id + ')">' + escapeHtml(q.content) + '</button>' +
+                '<button class="btn btn-sm favorite-remove" onclick="toggleFavorite(' + q.id + ')" title="取消收藏" aria-label="取消收藏"><span aria-hidden="true">★</span></button></div>';
+        }
+        html += '</section>';
+    }
+    document.getElementById('favoriteCount').textContent = '共 ' + count + ' 题';
+    if (count) list.innerHTML = html;
+    else showEmpty(list, '暂无收藏。刷题时点击题干旁的「☆ 收藏」，即可在这里按题库查看。');
+}
+
+// Tab 5: Wrong Book
+function loadWrongBook() {
+    refreshCategories();
+    populateCategorySelect('wrongFilterCat', true);
+
+    var catId = document.getElementById('wrongFilterCat').value;
+    var tbody = document.getElementById('wrongTableBody');
+    showLoading(tbody);
+
+    var wrongs = lsGet('quiz_wrong', []);
+
+    if (catId && catId !== '0') {
+        var cid = parseInt(catId);
+        wrongs = wrongs.filter(function(w) { return w.category_id === cid; });
+    }
+
+    document.getElementById('wrongCountInfo').textContent = '共 ' + wrongs.length + ' 道错题';
+
+    if (wrongs.length === 0) {
+        showEmpty(tbody, '恭喜！没有错题');
+        return;
+    }
+
+    var html = '';
+    for (var i = 0; i < wrongs.length; i++) {
+        var w = wrongs[i];
+        html += '<tr><td>' + w.id + '</td><td><small>' + escapeHtml(w.category_name || '未知') + '</small></td><td><span title="' + escapeHtml(w.content) + '">' + getTypeBadge(w.question_type) + ' ' + escapeHtml(truncate(w.content, 30)) + '</span></td><td><span class="text-danger">' + escapeHtml(truncate(w.user_answer, 20)) + '</span></td><td><span class="text-success">' + escapeHtml(truncate(w.answer, 20)) + '</span></td><td><span class="badge bg-danger">' + w.wrong_count + '次</span></td><td>' + (w.reviewed ? '<span class="badge bg-success">已复习</span>' : '<span class="badge bg-warning">待复习</span>') + '</td><td><button class="btn btn-outline-success btn-sm me-1" onclick="reviewWrong(' + w.id + ')" ' + (w.reviewed ? 'disabled' : '') + ' title="标记已复习">&#x2713;</button><button class="btn btn-outline-danger btn-sm" onclick="deleteWrong(' + w.id + ')" title="删除">&#x1F5D1;</button></td></tr>';
+    }
+    tbody.innerHTML = html;
+}
+
+function reviewWrong(id) {
+    var wrongs = lsGet('quiz_wrong', []);
+    for (var i = 0; i < wrongs.length; i++) {
+        if (wrongs[i].id === id) {
+            wrongs[i].reviewed = true;
+            break;
+        }
+    }
+    lsSet('quiz_wrong', wrongs);
+    showToast('已标记为已复习');
+    loadWrongBook();
+}
+
+function deleteWrong(id) {
+    if (!confirmDialog('确定要删除此错题记录吗？')) return;
+    var wrongs = lsGet('quiz_wrong', []);
+    wrongs = wrongs.filter(function(w) { return w.id !== id; });
+    lsSet('quiz_wrong', wrongs);
+    showToast('已删除');
+    loadWrongBook();
+}
+
+function redoWrongQuestions() {
+    var btn = document.querySelector('#mainTabs [data-tab="quiz"]');
+    if (btn) btn.click();
+    setTimeout(function() {
+        document.getElementById('quizMode').value = 'wrong_only';
+        onQuizModeChange();
+    }, 100);
+}
+
+// ============================================================
+// Tab 6: AI Assistant
+// ============================================================
+var currentAiSub = 'config';
+
+function switchAiSub(sub) {
+    currentAiSub = sub;
+    document.querySelectorAll('.ai-sub-pane').forEach(function(p) { p.style.display = 'none'; });
+    document.querySelectorAll('#aiSubTabs .nav-link').forEach(function(b) { b.classList.remove('active'); });
+
+    var paneId = 'aiSub' + sub.charAt(0).toUpperCase() + sub.slice(1);
+    document.getElementById(paneId).style.display = 'block';
+    var btn = document.querySelector('#aiSubTabs [data-ai-sub="' + sub + '"]');
+    if (btn) btn.classList.add('active');
+
+    if (sub === 'config') loadAiConfig();
+    else if (sub === 'analyze' || sub === 'variant') loadAiQuestionSelect();
+}
+
+function getAiConfig() {
+    return lsGet('quiz_ai_config', { provider: 'openai', base_url: 'https://api.openai.com/v1', api_key: '', model: 'gpt-3.5-turbo' });
+}
+
+function loadAiConfig() {
+    var config = getAiConfig();
+    document.getElementById('aiProvider').value = config.provider || 'openai';
+    document.getElementById('aiBaseUrl').value = config.base_url || '';
+    document.getElementById('aiApiKey').value = config.api_key || '';
+    document.getElementById('aiModel').value = config.model || '';
+    document.getElementById('aiTestResult').textContent = '';
+}
+
+function onAiProviderChange() {
+    var provider = document.getElementById('aiProvider').value;
+    var defaults = AI_PROVIDERS[provider] || {};
+    document.getElementById('aiBaseUrl').value = defaults.base_url || '';
+    document.getElementById('aiModel').value = defaults.model || '';
+}
+
+function saveAiConfig() {
+    var config = {
+        provider: document.getElementById('aiProvider').value,
+        base_url: document.getElementById('aiBaseUrl').value.trim(),
+        api_key: document.getElementById('aiApiKey').value.trim(),
+        model: document.getElementById('aiModel').value.trim()
+    };
+    lsSet('quiz_ai_config', config);
+    showToast('AI 配置已保存');
+}
+
+async function testAiConnection() {
+    document.getElementById('aiTestResult').innerHTML = '<span class="text-muted">测试中...</span>';
+    var config = getAiConfig();
+    if (!config.base_url || !config.api_key) {
+        document.getElementById('aiTestResult').innerHTML = '<span class="text-danger">请先完善配置</span>';
+        return;
+    }
+    try {
+        var result = await aiChat('You are a helpful assistant.', 'Say "OK" in Chinese.');
+        if (result.indexOf('AI服务') === 0) {
+            document.getElementById('aiTestResult').innerHTML = '<span class="text-danger">连接失败: ' + escapeHtml(result) + '</span>';
+        } else {
+            document.getElementById('aiTestResult').innerHTML = '<span class="text-success">连接成功</span>';
+        }
+    } catch(e) {
+        document.getElementById('aiTestResult').innerHTML = '<span class="text-danger">连接失败: ' + escapeHtml(e.message) + '</span>';
+    }
+}
+
+function loadAiQuestionSelect() {
+    var questions = lsGet('quiz_questions', []);
+    var options = '<option value="">请选择题目...</option>';
+    for (var i = 0; i < Math.min(questions.length, 200); i++) {
+        var q = questions[i];
+        options += '<option value="' + q.id + '">[' + (TYPE_LABELS[q.question_type] || q.question_type) + '] ' + escapeHtml(truncate(q.content, 50)) + '</option>';
+    }
+    var selA = document.getElementById('aiAnalyzeQuestion');
+    var selV = document.getElementById('aiVariantQuestion');
+    if (selA) selA.innerHTML = options;
+    if (selV) selV.innerHTML = options;
+}
+
+async function doAiAnalyze() {
+    var qid = document.getElementById('aiAnalyzeQuestion').value;
+    if (!qid) { showToast('请选择题目', 'warning'); return; }
+    var config = getAiConfig();
+    if (!config.base_url) { showToast('请先在AI配置中设置API信息', 'warning'); return; }
+
+    var questions = lsGet('quiz_questions', []);
+    var question = null;
+    for (var i = 0; i < questions.length; i++) {
+        if (questions[i].id === parseInt(qid)) { question = questions[i]; break; }
+    }
+    if (!question) { showToast('题目未找到', 'error'); return; }
+
+    var resultDiv = document.getElementById('aiAnalyzeResult');
+    resultDiv.style.display = 'block';
+    resultDiv.innerHTML = '<div class="loading-overlay"><div class="spinner-border spinner-border-sm text-primary"></div><span class="ms-2">AI 正在解析...</span></div>';
+
+    var systemPrompt = '你是一位知识渊博的辅导老师。请对以下题目进行深入解析，包括：1. 考察的知识点 2. 解题思路 3. 每个选项的详细分析 4. 学习建议。请用中文回答。';
+    var userMessage = '题目类型：' + (TYPE_LABELS[question.question_type] || question.question_type) + '\n题目内容：' + question.content;
+    if (question.options && question.options.length > 0) {
+        userMessage += '\n选项：\n';
+        for (var i = 0; i < question.options.length; i++) {
+            userMessage += String.fromCharCode(65 + i) + '. ' + question.options[i] + '\n';
+        }
+    }
+    userMessage += '正确答案：' + question.answer;
+    if (question.analysis) userMessage += '\n现有解析：' + question.analysis;
+
+    var result = await aiChat(systemPrompt, userMessage);
+    resultDiv.textContent = result || 'AI 未返回解析结果';
+
+    // Add save button
+    var oldSave = document.getElementById('aiAnalyzeSaveArea');
+    if (oldSave) oldSave.remove();
+    resultDiv.insertAdjacentHTML('afterend', '<div class="mt-2" id="aiAnalyzeSaveArea"><button class="btn btn-outline-primary btn-sm" onclick="saveAiAnalysis(' + qid + ')">保存解析到题目</button></div>');
+    window._aiAnalyzeResult = result;
+}
+
+function saveAiAnalysis(qid) {
+    var analysis = window._aiAnalyzeResult;
+    if (!analysis) return;
+    var questions = lsGet('quiz_questions', []);
+    for (var i = 0; i < questions.length; i++) {
+        if (questions[i].id === parseInt(qid)) {
+            questions[i].analysis = analysis;
+            break;
+        }
+    }
+    lsSet('quiz_questions', questions);
+    showToast('解析已保存到题目');
+    var saveArea = document.getElementById('aiAnalyzeSaveArea');
+    if (saveArea) saveArea.remove();
+}
+
+async function doAiVariant() {
+    var qid = document.getElementById('aiVariantQuestion').value;
+    if (!qid) { showToast('请选择原题', 'warning'); return; }
+    var config = getAiConfig();
+    if (!config.base_url) { showToast('请先在AI配置中设置API信息', 'warning'); return; }
+
+    var questions = lsGet('quiz_questions', []);
+    var question = null;
+    for (var i = 0; i < questions.length; i++) {
+        if (questions[i].id === parseInt(qid)) { question = questions[i]; break; }
+    }
+    if (!question) { showToast('题目未找到', 'error'); return; }
+
+    var resultDiv = document.getElementById('aiVariantResult');
+    var saveArea = document.getElementById('aiVariantSaveArea');
+    resultDiv.style.display = 'block';
+    resultDiv.innerHTML = '<div class="loading-overlay"><div class="spinner-border spinner-border-sm text-primary"></div><span class="ms-2">AI 正在生成变体题...</span></div>';
+    saveArea.style.display = 'none';
+
+    var systemPrompt = '你是一位出题专家。请根据以下题目，生成一道同类型、同知识点的变体题（举一反三）。\n\n【重要规则】\n1. 题干必须和原题完全不同，不能只是换几个词\n2. 必须考察相同的知识点，但使用不同的场景/角度/表述\n3. 选项内容必须和原题不同\n4. 严格按以下格式输出：\n\n题干：[全新的题目内容]\n选项：A. [选项A]  B. [选项B]  C. [选项C]  D. [选项D]\n答案：[正确答案]\n解析：[详细解析]\n\n请用中文回答。';
+    var userMessage = '请基于以下原题生成一道全新的变体题（不能和原题相同！）：\n\n原题类型：' + (TYPE_LABELS[question.question_type] || question.question_type) + '\n原题内容（供参考，不能复制）：' + question.content;
+    if (question.options && question.options.length > 0) {
+        userMessage += '\n原题选项（供参考，不能复用）：\n';
+        for (var i = 0; i < question.options.length; i++) {
+            userMessage += String.fromCharCode(65 + i) + '. ' + question.options[i] + '\n';
+        }
+    }
+    userMessage += '原题答案：' + question.answer;
+    if (question.analysis) userMessage += '\n原题解析：' + question.analysis;
+    userMessage += '\n\n再次强调：生成的变体题题干、选项必须和原题完全不同！';
+
+    var result = await aiChat(systemPrompt, userMessage);
+    resultDiv.textContent = result || 'AI 未返回结果';
+
+    var parsed = parseAiQuestion(result, question.question_type);
+    if (parsed.content && parsed.answer) {
+        window._parsedVariant = parsed;
+        window._variantCatId = question.category_id;
+        saveArea.style.display = 'block';
+        saveArea.innerHTML = '<div class="card bg-light p-3 mt-2"><strong>解析结果:</strong><br>题干: ' + escapeHtml(parsed.content) + '<br>选项: ' + escapeHtml((parsed.options || []).join(', ') || '无') + '<br>答案: ' + escapeHtml(parsed.answer) + '<br>解析: ' + escapeHtml(parsed.analysis || '无') + '</div><button class="btn btn-primary btn-sm mt-2" onclick="saveParsedVariant()">保存为题目</button>';
+    } else {
+        saveArea.style.display = 'block';
+        saveArea.innerHTML = '<p class="text-muted small mt-2">无法自动解析，请手动复制使用</p>';
+    }
+}
+
+function saveParsedVariant() {
+    var parsed = window._parsedVariant;
+    if (!parsed) return;
+    var questions = lsGet('quiz_questions', []);
+    questions.push({
+        id: nextDataId(questions),
+        category_id: window._variantCatId || 0,
+        question_type: parsed.question_type || 'single',
+        content: parsed.content,
+        options: parsed.options || [],
+        answer: parsed.answer,
+        analysis: parsed.analysis || '',
+        difficulty: 3,
+        source: 'ai_variant',
+        created_at: new Date().toISOString()
+    });
+    lsSet('quiz_questions', questions);
+    showToast('变体题已保存');
+    document.getElementById('aiVariantSaveArea').style.display = 'none';
+}
+
+async function doAiGenerate() {
+    var topic = document.getElementById('aiGenTopic').value.trim();
+    var type = document.getElementById('aiGenType').value;
+    var difficulty = parseInt(document.getElementById('aiGenDifficulty').value) || 3;
+    if (!topic) { showToast('请输入知识点/主题', 'warning'); return; }
+
+    var config = getAiConfig();
+    if (!config.base_url) { showToast('请先在AI配置中设置API信息', 'warning'); return; }
+
+    var resultDiv = document.getElementById('aiGenResult');
+    var saveArea = document.getElementById('aiGenSaveArea');
+    resultDiv.style.display = 'block';
+    resultDiv.innerHTML = '<div class="loading-overlay"><div class="spinner-border spinner-border-sm text-primary"></div><span class="ms-2">AI 正在出题...</span></div>';
+    saveArea.style.display = 'none';
+
+    var difficultyText = ['', '非常简单', '简单', '中等', '较难', '非常难'][difficulty] || '中等';
+    var systemPrompt = '你是一位出题专家。请根据指定的知识点、题型和难度生成一道题目。请严格按照以下格式输出：\n题干：[题目内容]\n选项：[A. xxx  B. xxx  C. xxx  D. xxx]（如果是判断题型，选项为对/错；如果是填空或简答题型，不需要选项）\n答案：[正确答案]\n解析：[详细解析]\n请用中文回答。';
+    var userMessage = '知识点：' + topic + '\n题型：' + (TYPE_LABELS[type] || type) + '\n难度：' + difficultyText;
+
+    var result = await aiChat(systemPrompt, userMessage);
+    resultDiv.textContent = result || 'AI 未返回结果';
+
+    var parsed = parseAiQuestion(result, type);
+    if (parsed.content && parsed.answer) {
+        window._parsedGenerated = parsed;
+        window._genDifficulty = difficulty;
+        saveArea.style.display = 'block';
+        saveArea.innerHTML = '<div class="card bg-light p-3 mt-2"><strong>解析结果:</strong><br>题干: ' + escapeHtml(parsed.content) + '<br>选项: ' + escapeHtml((parsed.options || []).join(', ') || '无') + '<br>答案: ' + escapeHtml(parsed.answer) + '<br>解析: ' + escapeHtml(parsed.analysis || '无') + '</div><button class="btn btn-primary btn-sm mt-2" onclick="saveParsedGenerated()">保存为题目</button>';
+    } else {
+        saveArea.style.display = 'block';
+        saveArea.innerHTML = '<p class="text-muted small mt-2">无法自动解析，请手动复制使用</p>';
+    }
+}
+
+function saveParsedGenerated() {
+    var parsed = window._parsedGenerated;
+    if (!parsed) return;
+
+    // Ensure category exists - use "AI生成题目" or create it
+    refreshCategories();
+    var aiCat = null;
+    for (var i = 0; i < categoriesCache.length; i++) {
+        if (categoriesCache[i].name === 'AI生成题目') { aiCat = categoriesCache[i]; break; }
+    }
+    if (!aiCat) {
+        aiCat = { id: nextDataId(categoriesCache), name: 'AI生成题目', description: 'AI自动生成的题目', created_at: new Date().toISOString() };
+        categoriesCache.push(aiCat);
+        lsSet('quiz_categories', categoriesCache);
+    }
+
+    var questions = lsGet('quiz_questions', []);
+    questions.push({
+        id: nextDataId(questions),
+        category_id: aiCat.id,
+        question_type: parsed.question_type || 'single',
+        content: parsed.content,
+        options: parsed.options || [],
+        answer: parsed.answer,
+        analysis: parsed.analysis || '',
+        difficulty: window._genDifficulty || 3,
+        source: 'ai_generated',
+        created_at: new Date().toISOString()
+    });
+    lsSet('quiz_questions', questions);
+    showToast('题目已保存（分类: AI生成题目）');
+    document.getElementById('aiGenSaveArea').style.display = 'none';
+}
+
+// ============================================================
+// Tab 7: Stats
+// ============================================================
+var statsCharts = [];
+
+function destroyAllCharts() {
+    for (var i = 0; i < statsCharts.length; i++) {
+        if (statsCharts[i]) { statsCharts[i].destroy(); }
+    }
+    statsCharts = [];
+}
+
+function loadStats() {
+    refreshCategories();
+    var questions = lsGet('quiz_questions', []);
+    var records = lsGet('quiz_records', []);
+
+    var cardsContainer = document.getElementById('statsCategoryCards');
+
+    if (records.length === 0 && questions.length === 0) {
+        showEmpty(cardsContainer, '暂无统计数据，请先刷题');
+        document.getElementById('statsHistory').innerHTML = '<div class="empty-state"><p>暂无刷题记录</p></div>';
+        document.getElementById('statsSummary').innerHTML = '';
+        destroyAllCharts();
+        return;
+    }
+
+    // ── Compute per-category stats ──
+    var catStatsMap = {};
+    for (var i = 0; i < categoriesCache.length; i++) {
+        catStatsMap[categoriesCache[i].id] = {
+            category_name: categoriesCache[i].name,
+            total_questions: 0, completed: 0,
+            total_correct: 0, total_attempts: 0, accuracy: 0
+        };
+    }
+    for (var i = 0; i < questions.length; i++) {
+        var cid = questions[i].category_id;
+        if (catStatsMap[cid]) catStatsMap[cid].total_questions++;
+    }
+    for (var i = 0; i < records.length; i++) {
+        var rc = records[i];
+        if (catStatsMap[rc.category_id]) {
+            catStatsMap[rc.category_id].completed++;
+            catStatsMap[rc.category_id].total_correct += rc.correct || 0;
+            catStatsMap[rc.category_id].total_attempts += rc.total || 0;
+        }
+    }
+    for (var k in catStatsMap) {
+        var cs = catStatsMap[k];
+        cs.accuracy = cs.total_attempts > 0 ? Math.round(cs.total_correct / cs.total_attempts * 100) : 0;
+    }
+    var statsArray = [];
+    for (var k in catStatsMap) statsArray.push(catStatsMap[k]);
+
+    // ── Category stat cards ──
+    var cardsHtml = '';
+    for (var i = 0; i < statsArray.length; i++) {
+        var s = statsArray[i];
+        cardsHtml += '<div class="col-md-4 col-lg-3"><div class="card card-stat p-3"><div class="fw-bold small">' + escapeHtml(s.category_name) + '</div><div class="d-flex justify-content-between mt-2"><div><div class="stat-value" style="font-size:1.2rem;color:var(--amber-dark)">' + s.total_questions + '</div><div class="stat-label" style="font-size:0.7rem">总题数</div></div><div><div class="stat-value" style="font-size:1.2rem;color:var(--purple)">' + s.completed + '</div><div class="stat-label" style="font-size:0.7rem">练习次数</div></div><div><div class="stat-value" style="font-size:1.2rem;color:var(--green)">' + s.accuracy + '%</div><div class="stat-label" style="font-size:0.7rem">正确率</div></div></div></div></div>';
+    }
+    cardsContainer.innerHTML = cardsHtml || '<div class="col-12"><div class="empty-state"><p>暂无分类统计</p></div></div>';
+
+    // ── Destroy old charts ──
+    destroyAllCharts();
+
+    // ── Chart 1: Bar — Accuracy per category ──
+    var labels = statsArray.map(function(s) { return s.category_name; });
+    var accuracies = statsArray.map(function(s) { return s.accuracy; });
+    var barCtx = document.getElementById('statsBarChart').getContext('2d');
+    statsCharts.push(new Chart(barCtx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: '正确率 (%)',
+                data: accuracies,
+                backgroundColor: accuracies.map(function(a) { return a >= 80 ? 'rgba(16,185,129,0.6)' : a >= 60 ? 'rgba(251,191,36,0.6)' : 'rgba(239,68,68,0.5)'; }),
+                borderColor: accuracies.map(function(a) { return a >= 80 ? '#10B981' : a >= 60 ? '#D97706' : '#EF4444'; }),
+                borderWidth: 2, borderRadius: 8
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, max: 100, ticks: { callback: function(v) { return v + '%'; } }, grid: { color: 'rgba(217,119,6,.08)' } },
+                x: { grid: { display: false }, ticks: { color: '#78350F', font: { size: 10 } } }
+            }
+        }
+    }));
+
+    // ── Chart 2: Donut — Question type distribution ──
+    var typeCount = { single: 0, multi: 0, judge: 0, fill: 0, short: 0 };
+    var typeColors = { single: '#D97706', multi: '#8B5CF6', judge: '#F97316', fill: '#10B981', short: '#3B82F6' };
+    var typeCN = { single: '单选', multi: '多选', judge: '判断', fill: '填空', short: '简答' };
+    for (var i = 0; i < questions.length; i++) {
+        var qt = questions[i].question_type || 'single';
+        if (typeCount[qt] !== undefined) typeCount[qt]++;
+    }
+    var typeLabels = [], typeData = [], typeBg = [];
+    for (var tk in typeCount) {
+        if (typeCount[tk] > 0) {
+            typeLabels.push(typeCN[tk] || tk);
+            typeData.push(typeCount[tk]);
+            typeBg.push(typeColors[tk] || '#D97706');
+        }
+    }
+    var typeCtx = document.getElementById('statsTypeChart').getContext('2d');
+    statsCharts.push(new Chart(typeCtx, {
+        type: 'doughnut',
+        data: {
+            labels: typeLabels,
+            datasets: [{ data: typeData, backgroundColor: typeBg, borderColor: '#fff', borderWidth: 2 }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { padding: 12, usePointStyle: true, font: { family: 'Nunito', size: 11 } } }
+            }
+        }
+    }));
+
+    // ── Chart 3: Line — Score trend over time ──
+    var recent20 = records.slice().reverse().slice(0, 20);
+    var lineLabels = [], lineData = [];
+    for (var r = recent20.length - 1; r >= 0; r--) {
+        lineLabels.push('#' + (recent20.length - r));
+        lineData.push(recent20[r].score !== undefined ? recent20[r].score : 0);
+    }
+    var lineCtx = document.getElementById('statsLineChart').getContext('2d');
+    statsCharts.push(new Chart(lineCtx, {
+        type: 'line',
+        data: {
+            labels: lineLabels,
+            datasets: [{
+                label: '得分',
+                data: lineData,
+                fill: true,
+                backgroundColor: 'rgba(217,119,6,.08)',
+                borderColor: '#D97706',
+                borderWidth: 2.5,
+                pointBackgroundColor: lineData.map(function(s) { return s >= 80 ? '#10B981' : s >= 60 ? '#FBBF24' : '#EF4444'; }),
+                pointRadius: 4,
+                tension: 0.3
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: false, min: 0, max: 100, ticks: { callback: function(v) { return v + '%'; } }, grid: { color: 'rgba(217,119,6,.08)' } },
+                x: { grid: { display: false }, ticks: { font: { size: 9 } } }
+            }
+        }
+    }));
+
+    // ── History / Summary / Weak areas ──
+    loadStatsHistory(records);
+    var totalQ = questions.length;
+    var totalDone = records.length;
+    var totalCorrectAll = 0, totalAttemptsAll = 0;
+    for (var i = 0; i < records.length; i++) {
+        totalCorrectAll += records[i].correct || 0;
+        totalAttemptsAll += records[i].total || 0;
+    }
+    var avgAcc = totalAttemptsAll > 0 ? Math.round(totalCorrectAll / totalAttemptsAll * 100) : 0;
+
+    var summaryHtml = '';
+    summaryHtml += '<div class="d-flex justify-content-between py-2"><span class="text-muted small">总题目数</span><span class="fw-bold">' + totalQ + '</span></div>';
+    summaryHtml += '<div class="d-flex justify-content-between py-2"><span class="text-muted small">练习次数</span><span class="fw-bold">' + totalDone + '</span></div>';
+    summaryHtml += '<div class="d-flex justify-content-between py-2"><span class="text-muted small">累计答题</span><span class="fw-bold">' + totalAttemptsAll + '</span></div>';
+    summaryHtml += '<div class="d-flex justify-content-between py-2"><span class="text-muted small">答对</span><span class="fw-bold" style="color:var(--green)">' + totalCorrectAll + '</span></div>';
+    summaryHtml += '<div class="d-flex justify-content-between py-2"><span class="text-muted small">答错</span><span class="fw-bold" style="color:var(--red)">' + (totalAttemptsAll - totalCorrectAll) + '</span></div>';
+    summaryHtml += '<div class="d-flex justify-content-between py-2"><span class="text-muted small">平均正确率</span><span class="fw-bold" style="color:' + (avgAcc >= 80 ? 'var(--green)' : avgAcc >= 60 ? 'var(--amber)' : 'var(--red)') + ';font-size:1.2rem">' + avgAcc + '%</span></div>';
+    document.getElementById('statsSummary').innerHTML = summaryHtml;
+}
+
+async function doAiStatsAnalysis() {
+    var btn = document.getElementById('aiStatsBtn');
+    var btnText = document.getElementById('aiStatsBtnText');
+    var resultDiv = document.getElementById('aiStatsResult');
+    var placeholder = document.getElementById('aiStatsPlaceholder');
+
+    btn.disabled = true;
+    btnText.textContent = '分析中...';
+    resultDiv.style.display = 'block';
+    placeholder.style.display = 'none';
+    resultDiv.innerHTML = '<div class="text-center text-muted py-3"><div class="spinner-border spinner-border-sm" style="color:var(--amber)"></div><span class="ms-2">AI 正在分析你的答题数据...</span></div>';
+
+    // Gather stats data
+    var questions = lsGet('quiz_questions', []);
+    var records = lsGet('quiz_records', []);
+    var wrongs = lsGet('quiz_wrong', []);
+
+    // Build per-category summary
+    var catSummary = {};
+    for (var i = 0; i < categoriesCache.length; i++) {
+        var c = categoriesCache[i];
+        catSummary[c.id] = { name: c.name, total: 0, correct: 0, attempts: 0, wrongTopics: [] };
+    }
+    for (var i = 0; i < questions.length; i++) {
+        var cid2 = questions[i].category_id;
+        if (catSummary[cid2]) catSummary[cid2].total++;
+    }
+    for (var i = 0; i < records.length; i++) {
+        var rc2 = records[i];
+        if (catSummary[rc2.category_id]) {
+            catSummary[rc2.category_id].correct += rc2.correct || 0;
+            catSummary[rc2.category_id].attempts += rc2.total || 0;
+        }
+    }
+    // Collect wrong question topics
+    for (var i = 0; i < wrongs.length; i++) {
+        var w = wrongs[i];
+        if (catSummary[w.category_id] && w.content) {
+            catSummary[w.category_id].wrongTopics.push(w.content.substring(0, 60));
+        }
+    }
+
+    var overallCorrect = 0, overallTotal = 0;
+    for (var i = 0; i < records.length; i++) { overallCorrect += records[i].correct || 0; overallTotal += records[i].total || 0; }
+    var overallAcc = overallTotal > 0 ? Math.round(overallCorrect / overallTotal * 100) : 0;
+
+    // Build prompt
+    var userMsg = '以下是学生的刷题数据，请分析学习情况并给出建议：\n\n';
+    userMsg += '总题目数: ' + questions.length + '，总练习次数: ' + records.length + '，平均正确率: ' + overallAcc + '%\n\n';
+    userMsg += '各分类统计:\n';
+    for (var k in catSummary) {
+        var cs = catSummary[k];
+        var acc = cs.attempts > 0 ? Math.round(cs.correct / cs.attempts * 100) : 0;
+        userMsg += '- ' + cs.name + ': ' + cs.total + '题，正确率 ' + acc + '%';
+        if (cs.wrongTopics.length > 0) userMsg += '，错题示例: ' + cs.wrongTopics.slice(0, 3).join('；');
+        userMsg += '\n';
+    }
+
+    userMsg += '\n请从以下角度分析（用中文回复，尽量简洁，控制在400字以内）：';
+    userMsg += '\n1. 总体学习状态评估（1-2句话）';
+    userMsg += '\n2. 最薄弱的环节是什么（具体分类/知识点）';
+    userMsg += '\n3. 给出 3 条具体学习建议';
+
+    var systemPrompt = '你是一位专业的C++数据结构与算法课程助教。根据学生的刷题统计数据，分析其学习情况，找出薄弱环节，给出有针对性的学习建议。风格要鼓励但实事求是。';
+
+    try {
+        var analysis = await aiChat(systemPrompt, userMsg);
+        resultDiv.innerHTML = '<div style="line-height:1.9;white-space:pre-wrap">' + escapeHtml(analysis) + '</div>';
+
+        // Update weak areas sidebar
+        updateWeakAreas(wrongs);
+    } catch (e) {
+        resultDiv.innerHTML = '<div class="alert alert-danger py-2 mb-0">分析失败: ' + escapeHtml(e.message) + '</div>';
+    }
+
+    btn.disabled = false;
+    btnText.textContent = '重新分析';
+}
+
+function updateWeakAreas(wrongs) {
+    var weakDiv = document.getElementById('statsWeakAreas');
+    if (!wrongs || wrongs.length === 0) {
+        weakDiv.innerHTML = '<span class="text-muted">暂无错题数据</span>';
+        return;
+    }
+    // Count wrongs by category
+    var catWrong = {};
+    for (var i = 0; i < wrongs.length; i++) {
+        var cn = wrongs[i].category_name || '未知';
+        catWrong[cn] = (catWrong[cn] || 0) + 1;
+    }
+    var html = '';
+    for (var k in catWrong) {
+        html += '<div class="d-flex justify-content-between py-1"><span>' + escapeHtml(k) + '</span><span class="badge bg-danger bg-opacity-10 text-danger">' + catWrong[k] + ' 题</span></div>';
+    }
+    weakDiv.innerHTML = html || '<span class="text-muted">暂无数据</span>';
+}
+
+function loadStatsHistory(records) {
+    var historyDiv = document.getElementById('statsHistory');
+
+    if (records.length === 0) {
+        showEmpty(historyDiv, '暂无刷题记录');
+        return;
+    }
+
+    // Show latest 20 records
+    var recent = records.slice().reverse().slice(0, 20);
+    var html = '';
+    for (var i = 0; i < recent.length; i++) {
+        var r = recent[i];
+        var scoreColor = r.score >= 80 ? 'success' : r.score >= 60 ? 'warning' : 'danger';
+        var modeLabel = MODE_LABELS[r.mode] || r.mode;
+        var dateStr = r.created_at ? r.created_at.substring(0, 10) : '';
+        html += '<div class="d-flex justify-content-between align-items-center py-2 border-bottom"><div><strong>' + escapeHtml(r.category_name || '全部分类') + '</strong><br><small class="text-muted">' + escapeHtml(modeLabel) + ' | ' + r.total + '题 | ' + escapeHtml(dateStr) + '</small></div><div><span class="badge bg-' + scoreColor + ' fs-6">' + r.score + '%</span> <small class="text-muted">' + r.correct + '/' + r.total + '</small></div></div>';
+    }
+    if (records.length > 20) {
+        html += '<div class="text-center text-muted small mt-2">... 还有 ' + (records.length - 20) + ' 条记录</div>';
+    }
+    historyDiv.innerHTML = html;
+}
+
+// ============================================================
+// Auto-population on First Load
+// ============================================================
+function autoPopulate() {
+    var cats = lsGet('quiz_categories', null);
+    var qs  = lsGet('quiz_questions', null);
+    // Only populate if no categories AND no questions exist
+    if (cats !== null || qs !== null) return;
+
+    // Create default category
+    var catId = Date.now();
+    lsSet('quiz_categories', [
+        { id: catId, name: '入党积极分子考试', description: '入党积极分子考试题库', created_at: new Date().toISOString() }
+    ]);
+
+    // Populate questions
+    var questions = [];
+    var now = new Date().toISOString();
+    for (var i = 0; i < SAMPLE_QUESTIONS.length; i++) {
+        var q = SAMPLE_QUESTIONS[i];
+        questions.push({
+            id: catId + i + 1,
+            category_id: catId,
+            question_type: q.question_type,
+            content: q.content,
+            options: q.options,
+            answer: q.answer,
+            analysis: q.analysis,
+            difficulty: q.difficulty,
+            source: q.source,
+            created_at: now
+        });
+    }
+    lsSet('quiz_questions', questions);
+}
+
+// ============================================================
+// Initialization
+// ============================================================
+function init() {
+    autoPopulate();
+    document.getElementById('tab-dashboard').classList.add('show', 'active');
+    refreshCategories();
+    loadBgSetting();
+    loadDashboard();
+    loadQuizSetup();
+    loadImportTab();
+    loadAiConfig();
+}
+
+init();
+</script>
+</body>
+</html>

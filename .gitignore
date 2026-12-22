@@ -1,0 +1,33 @@
+# Build artifacts
+build/
+*.exe
+*.o
+*.obj
+
+# Database
+data/quiz_app.db
+data/quiz_app.db-wal
+data/quiz_app.db-shm
+
+# Large data files (input PDFs to parse)
+*.pdf
+
+# Temp files
+*.tmp
+*.swp
+*.bak
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Native package build and private release signing material
+*.jks
+*.keystore
+packaging/tools/
+!release/*.exe
+release/*.idsig

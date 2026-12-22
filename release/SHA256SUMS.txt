@@ -1,0 +1,5 @@
+5f68f12a0175a90ed02e14b703c471eb5cd584d34d145692d40ef5c50d4dfab1  QuizAssistant-1.1.4-android.apk
+e0965e7e5cd36f08bc8c13b5c6bc7cd40a5fa33ee9e67fe898615da955784a96  QuizAssistant-1.1.4-windows-x64-setup.exe
+914dec9657ed6aff597e5403691f733b9723d4ebbfd189529d2e687ceabf5902  QuizAssistant-1.1.5-android.apk
+f39d5d8ae040bbc1432c4f3f981501649260a0b9ed56e2f7bbe4e354a2b403d6  QuizAssistant-1.1.5-windows-x64.zip
+b0bde0704beab38ec3382a80cf8e91c51e06fcd7a9237d3cb27472241435ea1f  QuizAssistant-1.1.6-android.apk
